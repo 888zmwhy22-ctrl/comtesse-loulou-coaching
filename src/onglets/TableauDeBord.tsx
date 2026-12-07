@@ -4,6 +4,9 @@ import { db } from '../db/db';
 import { formaterNombre } from '../domain/catalogue';
 import { derniereVersion } from '../domain/programmes';
 import { reglesEnVigueur } from '../domain/regles';
+import { bilanPret } from '../domain/coach';
+import { EnvoyerCoach } from '../coach/EnvoyerCoach';
+import { CLE_DERNIER_ENVOI } from '../services/coach';
 import { aSurveiller, calculerCycles, etatCible, pretsAMonter, resumeSemaine, type Alerte } from '../domain/tableau';
 import type { Exercice, Seance } from '../domain/types';
 import { calculerVolume, dimancheSoirDe, lundiDe, seancesDeLaSemaine } from '../domain/volume';
@@ -23,6 +26,8 @@ export function TableauDeBord({ onDemarrer, enCours, annonce, onFermerAnnonce, o
   const [decalage, setDecalage] = useState(0);
   const [pecsOuverts, setPecsOuverts] = useState(false);
   const [suivisOuverts, setSuivisOuverts] = useState(false);
+  const [envoyer, setEnvoyer] = useState(false);
+  const [annonceLocale, setAnnonceLocale] = useState<string | null>(null);
   useEffect(() => {
     navigator.storage?.persisted?.().then(setProtege).catch(() => setProtege(null));
   }, []);
@@ -37,6 +42,7 @@ export function TableauDeBord({ onDemarrer, enCours, annonce, onFermerAnnonce, o
       muscles: await db.muscles.toArray(),
       regles: await db.reglesCoach.toArray(),
       actif, versions,
+      dernierEnvoi: (await db.meta.get(CLE_DERNIER_ENVOI))?.valeur as string | undefined,
       version: actif ? derniereVersion(versions, actif.id) : undefined,
     };
   }, []);
@@ -103,6 +109,17 @@ export function TableauDeBord({ onDemarrer, enCours, annonce, onFermerAnnonce, o
   return (
     <>
       {entete}
+      {annonceLocale && <div className="message ok annonce"><span>{annonceLocale}</span><button className="lien" onClick={() => setAnnonceLocale(null)}>OK</button></div>}
+      {bilanPret(cycles.termines, d.dernierEnvoi) && (
+        <section className="carte carte-bilan">
+          <div>
+            <h2>Bilan prêt</h2>
+            <p className="secondaire petit" style={{ margin: '2px 0 0' }}>2 cycles terminés depuis le dernier envoi.</p>
+          </div>
+          <button className="bouton principal petit" onClick={() => setEnvoyer(true)}>Envoyer au coach</button>
+        </section>
+      )}
+      {envoyer && <EnvoyerCoach onFermer={(t) => { setEnvoyer(false); if (t) setAnnonceLocale(t); }} />}
       {extra}
 
       {aucuneSeance ? (

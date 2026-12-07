@@ -5,6 +5,8 @@ import { FicheExercice } from '../catalogue/FicheExercice';
 import { ListeCatalogue, type Annonce } from '../catalogue/ListeCatalogue';
 import { derniereVersion } from '../domain/programmes';
 import { DetailProgramme } from '../programmes/DetailProgramme';
+import { ReglesCoach } from '../coach/ReglesCoach';
+import { reglesEnVigueur } from '../domain/regles';
 import { EditeurProgramme } from '../programmes/EditeurProgramme';
 import { ImportProgramme } from '../programmes/ImportProgramme';
 import { SOURCE, dateCourte, totalSeries } from '../programmes/format';
@@ -16,7 +18,7 @@ import { usePile } from '../ui/pile';
 
 export type EcranProgrammes =
   | { type: 'catalogue' } | { type: 'exercice'; id?: string }
-  | { type: 'programme'; id: string } | { type: 'editeur'; id: string } | { type: 'import' };
+  | { type: 'programme'; id: string } | { type: 'editeur'; id: string } | { type: 'import' } | { type: 'coach' };
 
 export function Programmes({ extra }: { extra?: React.ReactNode }) {
   const { ecran, ouvrir, retour } = usePile<EcranProgrammes>();
@@ -26,7 +28,9 @@ export function Programmes({ extra }: { extra?: React.ReactNode }) {
     const exercices = await db.exercices.toArray();
     const programmes = await db.programmes.toArray();
     const versions = await db.versionsProgramme.toArray();
+    const regles = reglesEnVigueur(await db.reglesCoach.toArray(), new Date());
     return {
+      regles,
       nbExercices: exercices.length,
       nbMuscles: new Set(exercices.flatMap((e) => e.muscles.map((m) => m.muscleId))).size,
       programmes: programmes.map((p) => ({ p, v: derniereVersion(versions, p.id) })),
@@ -56,6 +60,7 @@ export function Programmes({ extra }: { extra?: React.ReactNode }) {
   if (ecran?.type === 'editeur') {
     return <EditeurProgramme programmeId={ecran.id} onFermer={(texte) => { if (texte) setAnnonce({ texte }); retour(); }} />;
   }
+  if (ecran?.type === 'coach') return <ReglesCoach onRetour={retour} />;
   if (ecran?.type === 'import') {
     return <ImportProgramme onFermer={(texte) => { if (texte) setAnnonce({ texte }); retour(); }} />;
   }
@@ -111,6 +116,16 @@ export function Programmes({ extra }: { extra?: React.ReactNode }) {
       <button className="ajout-pointille grand" onClick={() => ouvrir({ type: 'import' })}>Importer un programme Excel</button>
 
       {extra}
+
+      <section className="carte">
+        <button className="ligne-lien" onClick={() => ouvrir({ type: 'coach' })}>
+          <span className="corps">
+            <p className="titre">Coach</p>
+            <p className="sous">{donnees.regles.id === 'defaut' ? 'Règles de départ' : `Règles du ${dateCourte(donnees.regles.date)}`} · envoyer le bilan</p>
+          </span>
+          <IconeChevron />
+        </button>
+      </section>
 
       <section className="carte">
         <button className="ligne-lien" onClick={() => ouvrir({ type: 'catalogue' })}>

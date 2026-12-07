@@ -422,3 +422,12 @@ button { font: inherit; color: inherit; }
 .resume-courbe b.hausse { color: var(--vert-texte); }
 .resume-courbe b.baisse { color: var(--orange-texte); }
 .courbe { width: 100%; height: auto; display: block; }
+
+/* Coach */
+.carte-bilan { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 2px solid var(--accent); }
+.carte-bilan h2 { margin: 0; }
+.pourquoi { background: var(--fond); border-radius: 14px; padding: 10px 12px; margin: 0 0 10px; font-size: 15px; }
+.pourquoi p:last-child { margin: 0; line-height: 1.4; }
+.liste-diff { margin: 8px 0; padding-left: 18px; line-height: 1.6; }
+.format-coach summary { font-weight: 700; cursor: pointer; min-height: 32px; }
+.format-coach p { font-size: 13px; color: var(--texte-2); line-height: 1.45; word-break: break-word; }
