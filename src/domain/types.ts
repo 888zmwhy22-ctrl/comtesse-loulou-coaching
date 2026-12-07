@@ -110,6 +110,10 @@ export interface Seance {
   fin?: string;
   type: 'programme' | 'libre' | 'natation' | 'course' | 'routine';
   versionProgrammeId?: string;
+  /** Programme actif au moment de la séance (gardé même si le programme est supprimé). */
+  programmeId?: string;
+  /** Nom du programme au moment de la séance, pour l'historique. */
+  nomProgramme?: string;
   nomSeance?: string;
   decharge: boolean;
   forme?: 1 | 2 | 3 | 4 | 5;

@@ -30,7 +30,8 @@ export async function demarrerSeance(
   const enCours = await seanceEnCours(base);
   if (enCours) return enCours;
   const maintenant = new Date();
-  const s = creerSeance(nouvelId(), maintenant, type, version, nomSeance, await semaineEnDecharge(maintenant, base));
+  const nomProgramme = version ? (await base.programmes.get(version.programmeId))?.nom : undefined;
+  const s = creerSeance(nouvelId(), maintenant, type, version, nomSeance, await semaineEnDecharge(maintenant, base), nomProgramme);
   await base.seances.add(s);
   await base.meta.put({ cle: CLE_POSITION, valeur: { id: s.id, index: 0 } });
   return s;

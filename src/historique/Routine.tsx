@@ -8,8 +8,7 @@ import type { Exercice, Seance } from '../domain/types';
 import { debloquerSon, garderEcranAllume, sonFinRepos } from '../services/appareil';
 import { enregistrerSeance } from '../services/historique';
 import { nouvelId } from '../services/programmes';
-import { ajouterARoutine } from '../services/routines';
-import { ChoixExercice } from '../ui/ChoixExercice';
+import { ChoixAjoutRoutine, placerExerciceCree } from './AjoutRoutine';
 import { EnTete } from '../ui/controles';
 import { NOMS_ROUTINE, type CategorieRoutine } from './format';
 import { ImportRoutine } from './ImportRoutine';
@@ -70,13 +69,7 @@ export function Routine({ categorie, onFermer }: { categorie: CategorieRoutine; 
 
   if (ecran === 'creer') {
     const fermer = () => setEcran('routine');
-    // Un exercice créé ici prend explicitement la dernière place de la routine, avec son numéro.
-    const cree = (id: string) => {
-      fermer();
-      ajouterARoutine(id, categorie)
-        .then(() => setAnnonce('Exercice créé et ajouté à la fin de la routine.'))
-        .catch(() => {}); // catégorie changée dans la fiche : l'exercice n'appartient pas à cette routine
-    };
+    const cree = (id: string) => { fermer(); placerExerciceCree(id, categorie, setAnnonce); };
     return <FicheExercice categorieDepart={categorie} onFermer={fermer} onSupprime={fermer} onCree={cree} />;
   }
   if (ecran === 'import') {
@@ -159,14 +152,8 @@ export function Routine({ categorie, onFermer }: { categorie: CategorieRoutine; 
       )}
 
       {ajouter && (
-        <ChoixExercice titre="Ajouter un exercice" exercices={donnees!.ajoutables}
-          texteVide={`Tous les exercices de ${NOMS_ROUTINE[categorie].toLowerCase()} sont déjà dans la routine. Crée-en un nouveau.`}
-          onFermer={() => setAjouter(false)}
-          onCreer={() => { setAjouter(false); setEcran('creer'); }}
-          onChoisir={(id) => {
-            setAjouter(false);
-            ajouterARoutine(id, categorie).then(() => setAnnonce('Exercice ajouté à la fin de la routine.')).catch(() => {});
-          }} />
+        <ChoixAjoutRoutine categorie={categorie} ajoutables={donnees!.ajoutables} onFermer={() => setAjouter(false)}
+          onCreer={() => setEcran('creer')} onAjoute={setAnnonce} />
       )}
     </>
   );

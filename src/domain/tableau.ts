@@ -1,5 +1,6 @@
 // Tableau de bord : cycles, état des cibles, prêts à monter, points à surveiller, semaine.
-import type { Exercice, Muscle, ReglesCoach, Seance } from './types';
+import type { Exercice, Muscle, Programme, ReglesCoach, Seance, VersionProgramme } from './types';
+import { derniereVersion, seancesDuProgramme } from './programmes';
 import { asymetrie, enStagnation, historiqueExercice, pretAMonter, regresse } from './progression';
 import { calculerVolume, lundiDe, seancesDeLaSemaine } from './volume';
 import { totalNatation } from './historique';
@@ -34,6 +35,30 @@ export function calculerCycles(nomsSeances: string[], seances: Seance[]): { term
     termines,
     enCours: { faites: nomsSeances.filter((n) => vus.has(n)), restantes: nomsSeances.filter((n) => !vus.has(n)), seances: courant },
   };
+}
+
+/** Noms des séances d'un programme, dans l'ordre de sa dernière version. */
+export function nomsSeancesProgramme(versions: VersionProgramme[], programmeId: string): string[] {
+  const v = derniereVersion(versions, programmeId);
+  return v ? [...v.seances].sort((a, b) => a.ordre - b.ordre).map((s) => s.nom) : [];
+}
+
+/**
+ * Cycles terminés de tous les programmes : chaque séance compte pour le programme qui était actif
+ * au moment où elle a été faite. Changer de programme n'efface ni ne réattribue les cycles passés.
+ * Triés par date de fin (sert au bilan et aux « muscles suivis à 0 »).
+ */
+export function cyclesTousProgrammes(seances: Seance[], versions: VersionProgramme[], programmes: Programme[]): Cycle[] {
+  const ids = new Set([...programmes.map((p) => p.id), ...versions.map((v) => v.programmeId), ...seances.map((s) => s.programmeId).filter((x): x is string => !!x)]);
+  const res: Cycle[] = [];
+  for (const id of ids) {
+    const noms = nomsSeancesProgramme(versions, id);
+    // Programme supprimé : noms des séances faites avec lui.
+    const siennes = seancesDuProgramme(seances, versions, id);
+    const nomsEffectifs = noms.length ? noms : [...new Set(siennes.map((s) => s.nomSeance).filter((n): n is string => !!n))];
+    res.push(...calculerCycles(nomsEffectifs, siennes).termines);
+  }
+  return res.sort((a, b) => Date.parse(a.fin) - Date.parse(b.fin));
 }
 
 export type EtatCible = 'sous' | 'ok' | 'sur';

@@ -2,12 +2,13 @@
 import { db as dbParDefaut, type BaseLoulou } from '../db/db';
 import { ajouterAlias, genererId, normaliser, validerExercice } from '../domain/catalogue';
 import {
-  cleLigne, comparerVersions, construireVersion, derniereVersion, exerciceDepuisLigne, lignesExport,
+  cleLigne, comparerVersions, construireVersion, derniereVersion, exerciceDepuisLigne, lignesExport, seancesAFiger,
   type LigneProgramme,
 } from '../domain/programmes';
 import type { Exercice, Programme, VersionProgramme } from '../domain/types';
 import { ecrireClasseur } from './excel';
 import { dateFichier, nomPropre, partagerFichier } from './partage';
+import { prendreInstantane } from './sauvegarde';
 
 export const nouvelId = () =>
   (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
@@ -121,6 +122,23 @@ export async function dupliquer(id: string, base: BaseLoulou = dbParDefaut): Pro
     const v = derniereVersion(await base.versionsProgramme.where('programmeId').equals(id).toArray(), id);
     if (v) await base.versionsProgramme.add({ ...structuredClone(v), id: nouvelId(), programmeId: copie.id, date: new Date().toISOString(), source: 'edition' });
     return copie.id;
+  });
+}
+
+/**
+ * Supprime un programme et ses versions, après une copie de sécurité automatique. Les séances faites avec lui
+ * gardent son identifiant et son nom : l'historique, les statistiques et le bilan ne changent pas.
+ * S'il était actif, aucun programme ne l'est plus.
+ */
+export async function supprimerProgramme(id: string, base: BaseLoulou = dbParDefaut) {
+  const p = await base.programmes.get(id);
+  if (!p) return;
+  await prendreInstantane(`Avant suppression du programme « ${p.nom} »`, base);
+  await base.transaction('rw', [base.programmes, base.versionsProgramme, base.seances], async () => {
+    const versions = await base.versionsProgramme.toArray();
+    await base.seances.bulkPut(seancesAFiger(p, await base.seances.toArray(), versions));
+    await base.versionsProgramme.where('programmeId').equals(id).delete();
+    await base.programmes.delete(id);
   });
 }
 

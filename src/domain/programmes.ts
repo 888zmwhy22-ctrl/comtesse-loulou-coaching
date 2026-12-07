@@ -1,6 +1,6 @@
 // Programmes : lecture du fichier Excel, rapprochement avec le catalogue, versions, différences, export.
 import { formaterDuree, formaterNombre, normaliser } from './catalogue';
-import type { Exercice, ExerciceProgramme, Muscle, Niveau, Programme, VersionProgramme } from './types';
+import type { Exercice, ExerciceProgramme, Muscle, Niveau, Programme, Seance, VersionProgramme } from './types';
 import { apportParCible } from './volume';
 
 export const COLONNES = [
@@ -346,4 +346,46 @@ export function volumeProgramme(
 /** Ligne de programme par défaut pour un exercice ajouté à la main. */
 export function exerciceProgrammeDefaut(ex: Exercice, ordre: number): ExerciceProgramme {
   return { exerciceId: ex.id, ordre, series: 3, repsMin: ex.repsMin, repsMax: ex.repsMax, reposSec: ex.reposSec };
+}
+
+// ---------- Programme de chaque séance ----------
+
+/** Programme d'une séance : celui enregistré à son départ, sinon celui de sa version (séances anciennes). */
+export function programmeDeSeance(s: Seance, versionsParId: Map<string, VersionProgramme>): string | undefined {
+  return s.programmeId ?? (s.versionProgrammeId ? versionsParId.get(s.versionProgrammeId)?.programmeId : undefined);
+}
+
+/** Séances faites avec un programme donné (celui qui était actif à ce moment-là). */
+export function seancesDuProgramme(seances: Seance[], versions: VersionProgramme[], programmeId: string): Seance[] {
+  const parId = new Map(versions.map((v) => [v.id, v]));
+  return seances.filter((s) => programmeDeSeance(s, parId) === programmeId);
+}
+
+/** Nom du programme à afficher dans l'historique : celui gardé sur la séance, sinon le nom actuel du programme. */
+export function nomProgrammeDeSeance(s: Seance, versions: VersionProgramme[], programmes: Programme[]): string | undefined {
+  if (s.nomProgramme) return s.nomProgramme;
+  const id = programmeDeSeance(s, new Map(versions.map((v) => [v.id, v])));
+  return id ? programmes.find((p) => p.id === id)?.nom : undefined;
+}
+
+/**
+ * Avant de supprimer un programme : chaque séance faite avec lui garde son identifiant et son nom,
+ * pour que l'historique, les statistiques et le bilan restent justes. Renvoie les séances à mettre à jour.
+ */
+export function seancesAFiger(programme: Programme, seances: Seance[], versions: VersionProgramme[]): Seance[] {
+  return seancesDuProgramme(seances, versions, programme.id)
+    .filter((s) => s.programmeId !== programme.id || !s.nomProgramme)
+    .map((s) => ({ ...s, programmeId: programme.id, nomProgramme: s.nomProgramme ?? programme.nom }));
+}
+
+/** Ligne « Mes programmes » : nombre de séances et date de la dernière version. */
+export function resumeProgramme(p: Programme, versions: VersionProgramme[]): { seances: number; date?: string } {
+  const v = derniereVersion(versions, p.id);
+  return { seances: v?.seances.length ?? 0, date: v?.date };
+}
+
+/** Ordre de « Mes programmes » : l'actif d'abord, puis par nom ; les archivés à la fin. */
+export function trierProgrammes(programmes: Programme[]): Programme[] {
+  return [...programmes].sort((a, b) => Number(b.actif) - Number(a.actif) || Number(a.archive) - Number(b.archive)
+    || a.nom.localeCompare(b.nom, 'fr'));
 }

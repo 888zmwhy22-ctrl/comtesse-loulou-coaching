@@ -43,6 +43,7 @@ export async function envoyerAuCoach(depuis?: Date, base: BaseLoulou = dbParDefa
   const feuilles = feuillesCoach({
     seances: await base.seances.toArray(), exercices: await base.exercices.toArray(), muscles: await base.muscles.toArray(),
     mesures: await base.mesures.toArray(), regles: await base.reglesCoach.toArray(), depuis,
+    versions: await base.versionsProgramme.toArray(), programmes: await base.programmes.toArray(),
   });
   const fichier = await ecrireClasseur(feuilles, `Comtesse-Loulou-bilan-${dateFichier()}.xlsx`);
   const issue = await partagerFichier(fichier, 'Bilan pour le coach');

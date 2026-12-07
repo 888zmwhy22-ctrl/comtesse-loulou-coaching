@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { formaterNombre } from '../domain/catalogue';
-import { derniereVersion } from '../domain/programmes';
+import { derniereVersion, seancesDuProgramme } from '../domain/programmes';
 import { reglesEnVigueur } from '../domain/regles';
 import { bilanPret } from '../domain/coach';
 import { EnvoyerCoach } from '../coach/EnvoyerCoach';
 import { CLE_DERNIER_ENVOI } from '../services/coach';
-import { aSurveiller, calculerCycles, etatCible, pretsAMonter, resumeSemaine, type Alerte } from '../domain/tableau';
+import {
+  aSurveiller, calculerCycles, cyclesTousProgrammes, etatCible, nomsSeancesProgramme, pretsAMonter, resumeSemaine, type Alerte,
+} from '../domain/tableau';
 import type { Exercice, Seance } from '../domain/types';
 import { calculerVolume, dimancheSoirDe, lundiDe, seancesDeLaSemaine } from '../domain/volume';
 import { ORDRE_CIBLES } from '../programmes/VolumeCibles';
@@ -41,7 +43,7 @@ export function TableauDeBord({ onDemarrer, enCours, annonce, onFermerAnnonce, o
       exercices: await db.exercices.toArray(),
       muscles: await db.muscles.toArray(),
       regles: await db.reglesCoach.toArray(),
-      actif, versions,
+      actif, versions, programmes,
       dernierEnvoi: (await db.meta.get(CLE_DERNIER_ENVOI))?.valeur as string | undefined,
       version: actif ? derniereVersion(versions, actif.id) : undefined,
     };
@@ -76,10 +78,11 @@ export function TableauDeBord({ onDemarrer, enCours, annonce, onFermerAnnonce, o
   const volume = calculerVolume(semaine, parId, d.muscles, regles.coefficients);
   const resume = resumeSemaine(d.seances, jourSemaine);
 
-  // Cycles : séances faites avec une version du programme actif.
-  const idsVersions = new Set(d.versions.filter((v) => v.programmeId === d.actif?.id).map((v) => v.id));
-  const nomsSeances = d.version ? [...d.version.seances].sort((a, b) => a.ordre - b.ordre).map((s) => s.nom) : [];
-  const cycles = calculerCycles(nomsSeances, d.seances.filter((s) => s.versionProgrammeId && idsVersions.has(s.versionProgrammeId)));
+  // Cycle en cours : séances faites pendant que le programme actif l'était.
+  const nomsSeances = d.actif ? nomsSeancesProgramme(d.versions, d.actif.id) : [];
+  const cycles = calculerCycles(nomsSeances, d.actif ? seancesDuProgramme(d.seances, d.versions, d.actif.id) : []);
+  // Bilan et alertes : chaque séance compte pour le programme actif au moment où elle a été faite.
+  const tousCycles = cyclesTousProgrammes(d.seances, d.versions, d.programmes);
 
   // Prêts à monter : exercices du programme actif (fourchette du programme) et ceux faits ces 30 derniers jours.
   const candidats = new Map<string, { exercice: Exercice; repsMax: number }>();
@@ -97,7 +100,7 @@ export function TableauDeBord({ onDemarrer, enCours, annonce, onFermerAnnonce, o
   const prets = pretsAMonter([...candidats.values()], d.seances);
   const alertes = aSurveiller({
     seances: d.seances, exercices: d.exercices, muscles: d.muscles, regles: reglesEnVigueur(d.regles, maintenant),
-    cycles: cycles.termines, maintenant,
+    cycles: tousCycles, maintenant,
   });
 
   const nomCible = (c: string) => (c === 'pecs' ? 'Pecs' : d.muscles.find((m) => m.id === c)?.nom ?? c);
@@ -110,7 +113,7 @@ export function TableauDeBord({ onDemarrer, enCours, annonce, onFermerAnnonce, o
     <>
       {entete}
       {annonceLocale && <div className="message ok annonce"><span>{annonceLocale}</span><button className="lien" onClick={() => setAnnonceLocale(null)}>OK</button></div>}
-      {bilanPret(cycles.termines, d.dernierEnvoi) && (
+      {bilanPret(tousCycles, d.dernierEnvoi) && (
         <section className="carte carte-bilan">
           <div>
             <h2>Bilan prêt</h2>

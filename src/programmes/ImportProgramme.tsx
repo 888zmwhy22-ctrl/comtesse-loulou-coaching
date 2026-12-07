@@ -11,7 +11,8 @@ import type { Exercice } from '../domain/types';
 import { lireFeuilles } from '../services/excel';
 import { importerProgramme, type Decision } from '../services/programmes';
 import { ChoixExercice } from '../ui/ChoixExercice';
-import { EnTete, Interrupteur, Segments } from '../ui/controles';
+import { EnTete, Segments } from '../ui/controles';
+import { dateCourte } from './format';
 import { LIBELLE_CHANGEMENT } from './EditeurProgramme';
 import { VolumeCibles } from './VolumeCibles';
 
@@ -25,7 +26,6 @@ export function ImportProgramme({ onFermer }: { onFermer: (texte?: string, progr
   const [lu, setLu] = useState<{ nomFichier: string; lignes: LigneProgramme[]; erreurs: ErreurLigne[] } | null>(null);
   const [decisions, setDecisions] = useState<Record<string, Decision>>({});
   const [associer, setAssocier] = useState<string | null>(null);
-  const [actif, setActif] = useState(true);
   const [erreur, setErreur] = useState('');
   const [enCours, setEnCours] = useState(false);
 
@@ -99,8 +99,9 @@ export function ImportProgramme({ onFermer }: { onFermer: (texte?: string, progr
   async function importer() {
     setEnCours(true);
     try {
-      const id = await importerProgramme(lu!.lignes, decisions, actif);
-      onFermer(`« ${nomProgramme} » importé.`, id);
+      // L'import ne change pas le programme actif (sauf s'il n'y en a aucun) : le message propose « Rendre actif ».
+      const id = await importerProgramme(lu!.lignes, decisions, false);
+      onFermer(existant ? `Nouvelle version de « ${nomProgramme} » importée.` : `Programme « ${nomProgramme} » ajouté.`, id);
     } catch (e) {
       setErreur(e instanceof Error ? e.message : "L'import a échoué.");
     } finally {
@@ -111,10 +112,35 @@ export function ImportProgramme({ onFermer }: { onFermer: (texte?: string, progr
   return (
     <>
       <EnTete titre={nomProgramme ?? 'Importer'} onRetour={() => setLu(null)} retourLibelle="Autre fichier" />
-      <p className="secondaire" style={{ margin: '-8px 4px 14px' }}>
-        {lu.nomFichier} · {lu.lignes.length} ligne{lu.lignes.length > 1 ? 's' : ''} ·{' '}
-        {existant ? 'nouvelle version d’un programme existant' : 'nouveau programme'}
+      <p className="secondaire" style={{ margin: '-8px 4px 10px' }}>
+        {lu.nomFichier} · {lu.lignes.length} ligne{lu.lignes.length > 1 ? 's' : ''}
       </p>
+      {nomProgramme && (
+        <section className={`carte nature-import ${existant ? 'version' : 'nouveau'}`}>
+          {existant ? (
+            <>
+              <span className="badge">Nouvelle version</span>
+              <p style={{ margin: '8px 0 2px', fontWeight: 700 }}>
+                Le programme « {existant.nom} » existe déjà (même nom) : le fichier en crée une nouvelle version.
+              </p>
+              <p className="secondaire petit" style={{ margin: 0 }}>
+                {avant ? `Version actuelle du ${dateCourte(avant.date)}. ` : ''}Les versions précédentes restent consultables.
+                {existant.actif ? ' C’est le programme actif.' : ' Ce programme n’est pas actif.'}
+              </p>
+            </>
+          ) : (
+            <>
+              <span className="badge vert">Nouveau programme</span>
+              <p style={{ margin: '8px 0 2px', fontWeight: 700 }}>Aucun programme ne s’appelle « {nomProgramme} » : le fichier en crée un nouveau.</p>
+              <p className="secondaire petit" style={{ margin: 0 }}>
+                {programmes.some((p) => p.actif && !p.archive)
+                  ? "Le programme actif ne change pas : tu pourras le rendre actif après l'import."
+                  : 'Aucun programme n’est actif : celui-ci le deviendra.'}
+              </p>
+            </>
+          )}
+        </section>
+      )}
 
       {lu.erreurs.length > 0 && (
         <section className="carte">
@@ -164,7 +190,6 @@ export function ImportProgramme({ onFermer }: { onFermer: (texte?: string, progr
           ))}
           <h3 className="titre-section">Séries par muscle et par semaine</h3>
           <VolumeCibles volume={volumeProgramme(provisoire, temporaires, muscles, regle.coefficients)} regles={regle} muscles={muscles} />
-          <Interrupteur libelle="Rendre ce programme actif" detail="C'est lui que « Démarrer » proposera" actif={actif} onChange={setActif} />
         </section>
       )}
 

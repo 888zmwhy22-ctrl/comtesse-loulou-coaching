@@ -1,10 +1,11 @@
 // Échanges avec le coach (projet Claude « Coach LDB ») : règles importées, export de l'historique, bilan.
 import { NIVEAUX, normaliser } from './catalogue';
+import { nomProgrammeDeSeance } from './programmes';
 import { DUREE_DEFAUT, NOMS_ROUTINE, estEnReps, exercicesDeRoutine, type CategorieRoutine } from './routines';
 import { totalNatation } from './historique';
 import { epley, repsDe } from './progression';
 import type { Cycle } from './tableau';
-import type { Exercice, Mesure, Muscle, Niveau, ReglesCoach, Seance } from './types';
+import type { Exercice, Mesure, Muscle, Niveau, Programme, ReglesCoach, Seance, VersionProgramme } from './types';
 import { calculerVolume, cleSemaine, lundiDe, seancesDeLaSemaine } from './volume';
 import { reglesEnVigueur } from './regles';
 
@@ -209,6 +210,8 @@ export function feuilleCatalogue(exercices: Exercice[], muscles: Muscle[]): unkn
 export function feuillesCoach(params: {
   seances: Seance[]; exercices: Exercice[]; muscles: Muscle[]; mesures: Mesure[]; regles: ReglesCoach[];
   depuis?: Date;
+  /** Pour le nom du programme de chaque séance (colonne Programme de la feuille Séances). */
+  versions?: VersionProgramme[]; programmes?: Programme[];
 }): { nom: string; lignes: unknown[][] }[] {
   const { exercices, muscles, mesures, regles, depuis } = params;
   const seances = params.seances
@@ -238,11 +241,12 @@ export function feuillesCoach(params: {
     }
   }
 
-  const liste: unknown[][] = [['Date', 'Heure', 'Type', 'Séance', 'Durée (min)', 'Décharge', 'Forme', 'Exercices', 'Note']];
+  const liste: unknown[][] = [['Date', 'Heure', 'Type', 'Séance', 'Durée (min)', 'Décharge', 'Forme', 'Exercices', 'Note', 'Programme']];
   for (const s of seances) {
     liste.push([
       dateCourte(s.debut), heure(s.debut), s.type, s.nomSeance ?? '', minutes(s), s.decharge ? 'oui' : '', s.forme ?? '',
       (s.exercices ?? []).filter((e) => s.type === 'routine' || e.series.length).map((e) => nomEx(e.exerciceId)).join(', '), s.note ?? '',
+      nomProgrammeDeSeance(s, params.versions ?? [], params.programmes ?? []) ?? '',
     ]);
   }
 

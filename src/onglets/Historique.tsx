@@ -5,6 +5,7 @@ import {
   enCorbeille, evolutionMesure, grouperParMois, listeHistorique, resumeSeance, titreSeance, type FiltreHistorique,
 } from '../domain/historique';
 import { formaterNombre } from '../domain/catalogue';
+import { nomProgrammeDeSeance } from '../domain/programmes';
 import { Corbeille } from '../historique/Corbeille';
 import { DetailSeance } from '../historique/DetailSeance';
 import { FormActivite } from '../historique/FormActivite';
@@ -34,6 +35,8 @@ export function Historique() {
   const donnees = useLiveQuery(async () => ({
     seances: await db.seances.toArray(),
     mesures: await db.mesures.toArray(),
+    versions: await db.versionsProgramme.toArray(),
+    programmes: await db.programmes.toArray(),
   }), []);
   const activiteModifiee = useLiveQuery(
     async () => (ecran?.type === 'activite' && ecran.id ? (await db.seances.get(ecran.id)) ?? null : null),
@@ -113,7 +116,7 @@ export function Historique() {
                       {s.decharge && <span className="etiquettes"><span className="etiquette">décharge</span></span>}
                       {s.exercices?.some((e) => e.gene) && <span className="etiquettes"><span className="etiquette" style={{ background: 'var(--orange-doux)', color: 'var(--orange-texte)' }}>gêne</span></span>}
                     </p>
-                    <p className="sous">{resumeSeance(s)}</p>
+                    <p className="sous">{[nomProgrammeDeSeance(s, donnees.versions, donnees.programmes), resumeSeance(s)].filter(Boolean).join(' · ')}</p>
                   </span>
                   <IconeChevron />
                 </button>

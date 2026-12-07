@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
-import { derniereVersion } from '../domain/programmes';
+import { derniereVersion, seancesDuProgramme } from '../domain/programmes';
+import { ChoixProgramme } from '../programmes/ChoixProgramme';
 import { dureeMinutes, texteDuree } from '../domain/seance';
 import { derniereFois, faitesCetteSemaine, seanceSuggeree } from '../domain/seance';
 import type { Seance } from '../domain/types';
 import { totalSeries } from '../programmes/format';
 import { cleDecharge, demarrerSeance, marquerSemaineDecharge } from '../services/seance';
-import { Feuille } from '../ui/Feuille';
 import { EnTete, Interrupteur } from '../ui/controles';
 
 export type AutreActivite = 'natation' | 'course' | 'echauffement' | 'mobilite' | 'etirement';
@@ -26,15 +26,16 @@ export function Demarrer({ enCours, onRetour, onSeance, onReprendre, onAutre }: 
     seances: await db.seances.toArray(),
     decharge: !!(await db.meta.get(cleDecharge(new Date())))?.valeur,
   }), []);
-  const [choisi, setChoisi] = useState<string | null>(null);
   const [changer, setChanger] = useState(false);
 
   if (!donnees) return null;
   const maintenant = new Date();
-  const programme = donnees.programmes.find((p) => p.id === choisi) ?? donnees.programmes.find((p) => p.actif) ?? donnees.programmes[0];
+  const programme = donnees.programmes.find((p) => p.actif) ?? donnees.programmes[0];
   const version = programme ? derniereVersion(donnees.versions, programme.id) : undefined;
-  const jours = version ? derniereFois(version, donnees.seances, maintenant) : {};
-  const suggeree = version ? seanceSuggeree(version, donnees.seances, maintenant) : undefined;
+  // Seules les séances faites avec ce programme comptent (une séance du même nom dans un autre programme, non).
+  const siennes = programme ? seancesDuProgramme(donnees.seances, donnees.versions, programme.id) : [];
+  const jours = version ? derniereFois(version, siennes, maintenant) : {};
+  const suggeree = version ? seanceSuggeree(version, siennes, maintenant) : undefined;
 
   async function lancer(nom?: string) {
     await demarrerSeance(nom ? 'programme' : 'libre', version, nom);
@@ -58,10 +59,10 @@ export function Demarrer({ enCours, onRetour, onSeance, onReprendre, onAutre }: 
         <section className="carte">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
-              <p className="secondaire petit">{programme.actif ? 'Programme actif' : 'Programme'} · {version.seances.length} séances</p>
+              <p className="secondaire petit">{programme.actif ? 'Programme actif' : 'Programme'} · {version.seances.length} séance{version.seances.length > 1 ? 's' : ''}</p>
               <h2 style={{ fontSize: 19, margin: '2px 0 6px' }}>{programme.nom}</h2>
             </div>
-            {donnees.programmes.length > 1 && <button className="lien" onClick={() => setChanger(true)}>Changer</button>}
+            <button className="lien" onClick={() => setChanger(true)}>Changer</button>
           </div>
           {[...version.seances].sort((a, b) => a.ordre - b.ordre).map((s, i) => (
             <button key={s.nom} className={`choix-seance ${s.nom === suggeree ? 'suggeree' : ''}`} onClick={() => lancer(s.nom)}>
@@ -73,7 +74,7 @@ export function Demarrer({ enCours, onRetour, onSeance, onReprendre, onAutre }: 
             </button>
           ))}
           <p className="secondaire petit" style={{ marginTop: 8 }}>
-            {faitesCetteSemaine(version, donnees.seances, maintenant)} sur {version.seances.length} cette semaine
+            {faitesCetteSemaine(version, siennes, maintenant)} sur {version.seances.length} cette semaine
           </p>
         </section>
       ) : (
@@ -97,16 +98,7 @@ export function Demarrer({ enCours, onRetour, onSeance, onReprendre, onAutre }: 
           actif={donnees.decharge} onChange={(v) => marquerSemaineDecharge(v)} />
       </section>
 
-      {changer && (
-        <Feuille onFermer={() => setChanger(false)}>
-          <h2>Programme</h2>
-          {donnees.programmes.map((p) => (
-            <button key={p.id} className="choix" onClick={() => { setChoisi(p.id); setChanger(false); }}>
-              {p.nom} {p.actif && <span className="detail">· actif</span>}
-            </button>
-          ))}
-        </Feuille>
-      )}
+      {changer && <ChoixProgramme onFermer={() => setChanger(false)} />}
     </>
   );
 }

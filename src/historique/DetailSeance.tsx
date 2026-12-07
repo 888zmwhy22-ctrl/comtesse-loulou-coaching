@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { formaterNombre } from '../domain/catalogue';
+import { nomProgrammeDeSeance } from '../domain/programmes';
 import {
   decalerSeance, estMuscu, heureSerieAjoutee, modifierSerie, resumeSeance, retirerExercice, titreSeance,
 } from '../domain/historique';
@@ -24,6 +25,10 @@ export function DetailSeance({ id, onRetour, onSupprimee, onModifierActivite, ed
 }) {
   const seance = useLiveQuery(() => db.seances.get(id), [id]);
   const exercices = useLiveQuery(() => db.exercices.toArray(), []);
+  const nomProgramme = useLiveQuery(async () => {
+    const s = await db.seances.get(id);
+    return s ? nomProgrammeDeSeance(s, await db.versionsProgramme.toArray(), await db.programmes.toArray()) ?? '' : '';
+  }, [id]);
   const [brouillon, setBrouillon] = useState<Seance | null>(null);
   const [edition, setEdition] = useState<Edition | null>(null);
   const [ajout, setAjout] = useState(false);
@@ -123,6 +128,7 @@ export function DetailSeance({ id, onRetour, onSupprimee, onModifierActivite, ed
         </section>
       ) : (
         <section className="carte">
+          {nomProgramme && <p className="secondaire petit" style={{ margin: '0 0 2px' }}>Programme {nomProgramme}</p>}
           <p style={{ margin: 0, fontWeight: 700 }}>{resumeSeance(s)}</p>
           {(s.forme || s.decharge) && (
             <p className="secondaire petit" style={{ margin: '4px 0 0' }}>

@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { BaseLoulou } from '../db/db';
 import { COLONNES, lireLignesProgramme } from '../domain/programmes';
 import { initialiserCatalogue } from './catalogue';
-import { dupliquer, enregistrerVersion, importerProgramme, versionActive } from './programmes';
+import { dupliquer, enregistrerVersion, importerProgramme, supprimerProgramme, versionActive } from './programmes';
+import { demarrerSeance } from './seance';
 
 let n = 0;
 let base: BaseLoulou;
@@ -102,5 +103,23 @@ describe('versions', () => {
     const copie = await dupliquer('p', base);
     expect((await base.programmes.get(copie))?.nom).toBe('P (copie)');
     expect(await base.versionsProgramme.where('programmeId').equals(copie).count()).toBe(1);
+  });
+});
+
+describe('supprimerProgramme', () => {
+  it('supprime le programme et ses versions, garde le programme sur les séances, avec copie de sécurité', async () => {
+    await prete();
+    const { lignes } = lireLignesProgramme(feuille, await base.muscles.toArray());
+    const id = await importerProgramme(lignes, {
+      dips: { type: 'existant', exerciceId: 'dips' }, 'curl araignee': { type: 'creer' },
+    }, true, base);
+    const seance = await demarrerSeance('programme', (await versionActive(base))!.version, 'Push', base);
+    expect(seance).toMatchObject({ programmeId: id, nomProgramme: 'Grand Loulou' });
+
+    await supprimerProgramme(id, base);
+    expect(await base.programmes.get(id)).toBeUndefined();
+    expect(await base.versionsProgramme.where('programmeId').equals(id).count()).toBe(0);
+    expect(await base.seances.get(seance.id)).toMatchObject({ programmeId: id, nomProgramme: 'Grand Loulou' });
+    expect(await base.instantanes.count()).toBeGreaterThan(0);
   });
 });

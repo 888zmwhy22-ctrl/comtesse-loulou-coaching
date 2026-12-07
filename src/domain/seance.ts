@@ -5,11 +5,13 @@ import { lundiDe, seriesDeTravail } from './volume';
 
 export function creerSeance(
   id: string, debut: Date, type: Seance['type'], version?: VersionProgramme, nomSeance?: string, decharge = false,
+  nomProgramme?: string,
 ): Seance {
   const s = version?.seances.find((x) => x.nom === nomSeance);
   return {
     id, debut: debut.toISOString(), type, decharge,
     versionProgrammeId: s ? version!.id : undefined,
+    ...(s ? { programmeId: version!.programmeId, ...(nomProgramme ? { nomProgramme } : {}) } : {}),
     nomSeance: nomSeance ?? (type === 'libre' ? 'Séance libre' : undefined),
     exercices: s ? s.exercices.map((e) => ({ exerciceId: e.exerciceId, rangPrevu: e.ordre, rangReel: 0, series: [] })) : [],
   };

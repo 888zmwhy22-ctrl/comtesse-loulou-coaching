@@ -4,11 +4,13 @@ import { db } from '../db/db';
 import { derniereVersion } from '../domain/programmes';
 import { archiver, definirActif, dupliquer, exporterProgramme, renommer } from '../services/programmes';
 import { Feuille } from '../ui/Feuille';
+import { ConfirmerSuppression } from './ConfirmerSuppression';
 import { EnTete } from '../ui/controles';
 import { SOURCE, dateCourte, resumeLigne, totalSeries } from './format';
 
-export function DetailProgramme({ programmeId, onRetour, onModifier, onOuvrirProgramme }: {
+export function DetailProgramme({ programmeId, onRetour, onModifier, onOuvrirProgramme, onSupprime }: {
   programmeId: string; onRetour: () => void; onModifier: () => void; onOuvrirProgramme: (id: string) => void;
+  onSupprime: (texte: string) => void;
 }) {
   const donnees = useLiveQuery(async () => {
     const programme = await db.programmes.get(programmeId);
@@ -20,6 +22,7 @@ export function DetailProgramme({ programmeId, onRetour, onModifier, onOuvrirPro
   const [message, setMessage] = useState('');
   const [nouveauNom, setNouveauNom] = useState<string | null>(null);
   const [voirVersions, setVoirVersions] = useState(false);
+  const [supprimer, setSupprimer] = useState(false);
 
   if (!donnees) return null;
   const { programme: p, versions, noms } = donnees;
@@ -49,6 +52,8 @@ export function DetailProgramme({ programmeId, onRetour, onModifier, onOuvrirPro
         <button className="bouton neutre" onClick={() => setNouveauNom(p.nom)}>Renommer</button>
         <button className="bouton neutre" onClick={() => archiver(p.id, !p.archive)}>{p.archive ? 'Désarchiver' : 'Archiver'}</button>
       </div>
+      <button className="lien danger" style={{ marginBottom: 14 }} onClick={() => setSupprimer(true)}>Supprimer ce programme</button>
+      {supprimer && <ConfirmerSuppression programme={p} onFermer={() => setSupprimer(false)} onSupprime={onSupprime} />}
 
       {!v && <section className="carte vide"><p className="secondaire">Programme vide. Touche « Modifier » pour ajouter des séances.</p></section>}
       {v?.seances.map((s) => (
