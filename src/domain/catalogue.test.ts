@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import seed from '../../seed/catalogue.json';
 import {
-  apportParSerie, estUtilise, filtrerExercices, formaterDuree, genererId, grouperParGroupe,
+  apportParSerie, estUtilise, suggestionsRemplacement, filtrerExercices, formaterDuree, genererId, grouperParGroupe,
   lireNombre, niveauSuivant, normaliser, nouvelExercice, retirerDeHistorique, usagesExercice,
   validerExercice,
 } from './catalogue';
@@ -190,5 +190,19 @@ describe('usages et suppression', () => {
     expect(r.modifiees.map((s) => s.id)).toEqual(['s1', 's3']);
     expect(r.modifiees[0].exercices!.map((e) => e.exerciceId)).toEqual(['butterfly']);
     expect(r.modifiees[1].exercices![0]).not.toHaveProperty('remplaceExerciceId');
+  });
+});
+
+describe('suggestionsRemplacement', () => {
+  it('même muscle principal, puis même cible, puis même groupe', () => {
+    const cible = (id?: string) => muscles.find((m) => m.id === id)?.groupeCible ?? id;
+    const dips = catalogue.find((e) => e.id === 'dips')!;
+    const s = suggestionsRemplacement(dips, catalogue, cible);
+    // Aucun autre exercice n'a Pecs bas en principal : les autres exercices de pecs viennent en premier.
+    expect(s.slice(0, 4)).toEqual(['butterfly', 'developpe-couche-iso-lateral', 'developpe-incline-convergent', 'ecarte-pec-deck-hammer']);
+    expect(s).not.toContain('dips');
+    expect(s).not.toContain('squat');
+    const curl = catalogue.find((e) => e.id === 'curl-halteres-assis')!;
+    expect(suggestionsRemplacement(curl, catalogue, cible).slice(0, 2)).toEqual(['curl-larry-scott-machine', 'curl-larry-scott-pupitre']);
   });
 });

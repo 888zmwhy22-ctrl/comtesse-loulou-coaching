@@ -1,10 +1,15 @@
-import { useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { TableauDeBord } from './onglets/TableauDeBord';
 import { OngletVide } from './onglets/OngletVide';
 import { Programmes } from './onglets/Programmes';
+import { Demarrer, type AutreActivite } from './seance/Demarrer';
+import { EcranSeance } from './seance/EcranSeance';
+import { seanceEnCours } from './services/seance';
 import { IconeHistorique, IconeProgrammes, IconeProgression, IconeTableau } from './ui/icones';
 
-type Onglet = 'tableau' | 'progression' | 'historique' | 'programmes';
+export type Onglet = 'tableau' | 'progression' | 'historique' | 'programmes';
+type Mode = { type: 'onglets' } | { type: 'demarrer' } | { type: 'seance'; id: string } | { type: 'autre'; activite: AutreActivite };
 
 const ONGLETS: { id: Onglet; libelle: string; icone: ReactNode }[] = [
   { id: 'tableau', libelle: 'Tableau de bord', icone: <IconeTableau /> },
@@ -15,11 +20,49 @@ const ONGLETS: { id: Onglet; libelle: string; icone: ReactNode }[] = [
 
 export function App() {
   const [onglet, setOnglet] = useState<Onglet>('tableau');
+  const [mode, setMode] = useState<Mode>({ type: 'onglets' });
+  const [annonce, setAnnonce] = useState<string | undefined>();
+  const enCours = useLiveQuery(() => seanceEnCours(), []);
+
+  // Au lancement, une séance laissée ouverte reprend où elle s'était arrêtée.
+  useEffect(() => {
+    seanceEnCours().then((s) => { if (s) setMode({ type: 'seance', id: s.id }); });
+  }, []);
+
+  const quitterSeance = useCallback((texte?: string) => {
+    setMode({ type: 'onglets' });
+    setOnglet('tableau');
+    setAnnonce(texte);
+    scrollTo(0, 0);
+  }, []);
+
+  if (mode.type === 'seance') return <EcranSeance key={mode.id} seanceId={mode.id} onQuitter={quitterSeance} />;
+  if (mode.type === 'demarrer') {
+    return (
+      <main className="app">
+        <Demarrer onRetour={() => setMode({ type: 'onglets' })}
+          onSeance={async () => { const s = await seanceEnCours(); if (s) setMode({ type: 'seance', id: s.id }); }}
+          onAutre={(activite) => setMode({ type: 'autre', activite })} />
+      </main>
+    );
+  }
+  if (mode.type === 'autre') {
+    return (
+      <main className="app">
+        <OngletVide titre="Bientôt" icone={<IconeHistorique />} texte="Natation, course et routines arrivent à l'étape suivante." />
+        <button className="bouton neutre" onClick={() => setMode({ type: 'demarrer' })}>Retour</button>
+      </main>
+    );
+  }
 
   return (
     <>
       <main className="app">
-        {onglet === 'tableau' && <TableauDeBord />}
+        {onglet === 'tableau' && (
+          <TableauDeBord annonce={annonce} onFermerAnnonce={() => setAnnonce(undefined)}
+            enCours={enCours ?? undefined}
+            onDemarrer={() => (enCours ? setMode({ type: 'seance', id: enCours.id }) : setMode({ type: 'demarrer' }))} />
+        )}
         {onglet === 'progression' && (
           <OngletVide titre="Progression" icone={<IconeProgression />}
             texte="La courbe de chaque exercice apparaîtra ici après tes premières séances." />
@@ -33,12 +76,9 @@ export function App() {
       <nav className="onglets" aria-label="Onglets">
         <div className="onglets-inner">
           {ONGLETS.map((o) => (
-            <button
-              key={o.id}
-              className={`onglet ${onglet === o.id ? 'actif' : ''}`}
+            <button key={o.id} className={`onglet ${onglet === o.id ? 'actif' : ''}`}
               aria-current={onglet === o.id ? 'page' : undefined}
-              onClick={() => { setOnglet(o.id); window.scrollTo(0, 0); }}
-            >
+              onClick={() => { setOnglet(o.id); setAnnonce(undefined); scrollTo(0, 0); }}>
               {o.icone}
               {o.libelle}
             </button>

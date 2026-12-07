@@ -30,10 +30,12 @@ const EXPLICATION_CHARGE: Record<Exercice['typeCharge'], string> = {
 
 const virgule = (n: number) => formaterNombre(n);
 
-export function FicheExercice({ id, onFermer, onSupprime }: {
+export function FicheExercice({ id, onFermer, onSupprime, onCree }: {
   id?: string;
   onFermer: () => void;
   onSupprime: (texte: string, annulable: boolean) => void;
+  /** Appelé avec l'identifiant de la fiche créée (au lieu de onFermer). */
+  onCree?: (id: string) => void;
 }) {
   // undefined : en chargement ; null : fiche absente (ou nouvel exercice).
   const existant = useLiveQuery(async () => (id ? (await db.exercices.get(id)) ?? null : null), [id]);
@@ -82,8 +84,8 @@ export function FicheExercice({ id, onFermer, onSupprime }: {
     const pas = lireNombre(pasSaisi);
     setEnCours(true);
     try {
-      await enregistrerExercice({ ...ex!, pasCharge: pas });
-      onFermer();
+      const nouvelId = await enregistrerExercice({ ...ex!, pasCharge: pas });
+      if (onCree && !id) onCree(nouvelId); else onFermer();
     } catch (e) {
       setErreurs(e instanceof ErreurCatalogue ? e.erreurs : ["L'enregistrement a échoué."]);
     } finally {

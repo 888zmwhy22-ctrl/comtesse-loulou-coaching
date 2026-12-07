@@ -199,3 +199,24 @@ export function nouvelExercice(): Exercice {
     repsMin: 8, repsMax: 12, reposSec: 90, muscles: [], archive: false, categorie: 'muscu',
   };
 }
+
+/**
+ * Exercices proposés pour remplacer `ex` : même muscle principal d'abord, puis même cible
+ * (ex. Pecs haut / milieu / bas), puis même groupe.
+ */
+export function suggestionsRemplacement(
+  ex: Exercice, catalogue: Exercice[], cibleDe: (muscleId?: string) => string | undefined,
+): string[] {
+  const principal = musclePrincipal(ex);
+  const autres = catalogue.filter((e) => e.id !== ex.id && e.categorie === ex.categorie);
+  const rang = (e: Exercice) => {
+    const p = musclePrincipal(e);
+    if (p && p === principal) return 0;
+    if (p && cibleDe(p) && cibleDe(p) === cibleDe(principal)) return 1;
+    if (e.groupe === ex.groupe) return 2;
+    return 3;
+  };
+  return autres.filter((e) => rang(e) < 3)
+    .sort((a, b) => rang(a) - rang(b) || a.nom.localeCompare(b.nom, 'fr'))
+    .map((e) => e.id);
+}
