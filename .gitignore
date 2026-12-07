@@ -17,3 +17,7 @@ seed/migration-ancienne-app.md
 .DS_Store
 .claude/
 .env*
+
+# Données personnelles (ne jamais publier)
+seed/historique-ancienne-app.json
+seed/regles-coach-*.json
