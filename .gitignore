@@ -1,0 +1,19 @@
+# Dépendances et build
+node_modules/
+dist/
+dev-dist/
+*.tsbuildinfo
+
+# Données personnelles : restent en local, jamais dans le dépôt public
+CLAUDE.md
+seed/migration-ancienne-app.md
+*sauvegarde*.json
+*export*.json
+*.xlsx
+*.xls
+*.csv
+
+# Divers
+.DS_Store
+.claude/
+.env*

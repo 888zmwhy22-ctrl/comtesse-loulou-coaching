@@ -1,0 +1,112 @@
+// Modèle de données de l'app (voir CLAUDE.md).
+
+export type MuscleId = string;
+export type Niveau = 'principal' | 'secondaire' | 'tertiaire' | 'stabilisateur';
+
+export interface Muscle {
+  id: MuscleId;
+  nom: string;
+  groupeCible: string | null;
+  suiviSansCible: boolean;
+}
+
+export interface Exercice {
+  id: string;
+  nom: string;
+  groupe: string;
+  materiel: string;
+  marque?: string;
+  typeCharge: 'externe' | 'corps' | 'assiste';
+  unilateral: boolean;
+  saisieParCote: boolean;
+  pasCharge: number;
+  repsMin: number;
+  repsMax: number;
+  reposSec: number;
+  muscles: { muscleId: MuscleId; niveau: Niveau }[];
+  note?: string;
+  archive: boolean;
+  categorie: 'muscu' | 'echauffement' | 'mobilite' | 'etirement';
+  dureeSec?: number;
+}
+
+export interface Programme {
+  id: string;
+  nom: string;
+  actif: boolean;
+  archive: boolean;
+}
+
+export interface ExerciceProgramme {
+  exerciceId: string;
+  ordre: number;
+  series: number;
+  repsMin: number;
+  repsMax: number;
+  poidsCible?: number;
+  reposSec: number;
+  supersetAvecSuivant?: boolean;
+  note?: string;
+}
+
+export interface VersionProgramme {
+  id: string;
+  programmeId: string;
+  date: string;
+  source: 'import' | 'edition' | 'coach';
+  seances: { nom: string; ordre: number; exercices: ExerciceProgramme[] }[];
+}
+
+export interface ReglesCoach {
+  id: string;
+  date: string;
+  cibles: Record<string, [number, number]>;
+  frequenceMin: number;
+  coefficients: Record<Niveau, number>;
+  seuilStagnation: number;
+  justifications: Record<string, string>;
+}
+
+export interface Serie {
+  ts: string;
+  poids: number;
+  reps?: number;
+  repsG?: number;
+  repsD?: number;
+  echauffement: boolean;
+}
+
+export interface SeanceExercice {
+  exerciceId: string;
+  rangPrevu?: number;
+  rangReel: number;
+  remplaceExerciceId?: string;
+  gene?: { zone: 'epaule' | 'coude' | 'poignet' | 'genou' | 'dos'; intensite: 1 | 2 | 3 };
+  note?: string;
+  series: Serie[];
+}
+
+export interface Seance {
+  id: string;
+  debut: string;
+  fin?: string;
+  type: 'programme' | 'libre' | 'natation' | 'course' | 'routine';
+  versionProgrammeId?: string;
+  nomSeance?: string;
+  decharge: boolean;
+  forme?: 1 | 2 | 3 | 4 | 5;
+  note?: string;
+  exercices?: SeanceExercice[];
+  natation?: {
+    lignes: { nage: string; distanceM: number; dureeSec: number; equipement: string }[];
+    effort?: number;
+  };
+  course?: { distanceKm: number; dureeSec: number; type: string };
+  supprimeeLe?: string;
+}
+
+export interface Mesure {
+  date: string;
+  poidsKg?: number;
+  tourTailleCm?: number;
+}

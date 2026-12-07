@@ -1,0 +1,18 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { registerSW } from 'virtual:pwa-register';
+import { App } from './App';
+import { demanderStockagePersistant } from './db/db';
+import './styles.css';
+
+// Service worker : l'app se lance hors ligne et se met à jour seule au prochain lancement.
+registerSW({ immediate: true });
+
+// Demande au navigateur de ne jamais effacer les données locales.
+demanderStockagePersistant().catch(() => {});
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
