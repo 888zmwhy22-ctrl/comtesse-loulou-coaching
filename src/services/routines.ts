@@ -1,7 +1,9 @@
 // Routines : ordre des exercices et import Excel.
 import { db as dbParDefaut, type BaseLoulou } from '../db/db';
 import { genererId } from '../domain/catalogue';
-import { ordresDepuisListe, preparerImportRoutine, type DecisionRoutine, type LigneRoutine } from '../domain/routines';
+import {
+  ajouterEnFin, ordresDepuisListe, preparerImportRoutine, type CategorieRoutine, type DecisionRoutine, type LigneRoutine,
+} from '../domain/routines';
 import { prendreInstantane } from './sauvegarde';
 
 /** Enregistre l'ordre d'une routine (liste d'identifiants, du premier au dernier). */
@@ -24,5 +26,12 @@ export async function importerRoutine(
     const { fiches, routines } = preparerImportRoutine(lignes, decisions, catalogue, (nom, pris) => genererId(nom, pris), gardes);
     await base.exercices.bulkPut(fiches);
     return routines;
+  });
+}
+
+/** Ajoute un exercice de la même catégorie (par exemple retiré par un import) à la fin de la routine. */
+export async function ajouterARoutine(id: string, categorie: CategorieRoutine, base: BaseLoulou = dbParDefaut) {
+  await base.transaction('rw', [base.exercices], async () => {
+    await base.exercices.bulkPut(ajouterEnFin(await base.exercices.toArray(), categorie, id));
   });
 }

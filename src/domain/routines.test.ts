@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { validerExercice } from './catalogue';
 import {
   COLONNES_ROUTINE, deplacer, exerciceRoutineDepuisLigne, exercicesDeRoutine, lireLignesRoutine, ordreApresImport,
-  ordresDepuisListe, passages, preparerImportRoutine, rapprocherRoutine, retiresParImport, texteMesure,
+  ordresDepuisListe, passages, ajouterEnFin, ajoutablesARoutine, preparerImportRoutine, rapprocherRoutine, retiresParImport, texteMesure,
 } from './routines';
 import type { Exercice } from './types';
 
@@ -148,5 +148,24 @@ describe('import d’une routine', () => {
   it('refuse un exercice d’une autre catégorie', () => {
     const l = lireLignesRoutine([entetes, ['Étirements', 1, '', 'Butterfly', 'Durée', 30, '', 1, 'Non', '']]).lignes;
     expect(() => preparerImportRoutine(l, {}, catalogue, () => 'x')).toThrow(/autre catégorie/);
+  });
+});
+
+describe('ajouter un exercice à la routine', () => {
+  const c = catalogue.map((e) => (e.id === 'cercles-bras' ? { ...e, horsRoutine: true, ordreRoutine: undefined } : e));
+  it('propose les exercices retirés de la même catégorie', () => {
+    expect(ajoutablesARoutine(c, 'echauffement').map((e) => e.id)).toEqual(['cercles-bras']);
+    expect(ajoutablesARoutine(c, 'mobilite')).toEqual([]);
+  });
+  it('remet un exercice retiré à la fin et renumérote la routine', () => {
+    const modifiees = ajouterEnFin(c, 'echauffement', 'cercles-bras');
+    const apres = c.map((e) => modifiees.find((m) => m.id === e.id) ?? e);
+    expect(exercicesDeRoutine(apres, 'echauffement').map((e) => [e.id, e.ordreRoutine]))
+      .toEqual([['jumping-jacks', 1], ['bandes', 2], ['a-rotations', 3], ['cercles-bras', 4]]);
+    expect(modifiees.find((m) => m.id === 'cercles-bras')?.horsRoutine).toBeUndefined();
+    expect(modifiees.some((m) => m.id === 'jumping-jacks')).toBe(false);
+  });
+  it('refuse un exercice d’une autre catégorie', () => {
+    expect(() => ajouterEnFin(c, 'echauffement', 'butterfly')).toThrow(/n'est pas un exercice/);
   });
 });

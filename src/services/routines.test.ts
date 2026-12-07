@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { BaseLoulou } from '../db/db';
 import { COLONNES_ROUTINE, exercicesDeRoutine, lireLignesRoutine } from '../domain/routines';
 import { initialiserCatalogue } from './catalogue';
-import { enregistrerOrdreRoutine, importerRoutine } from './routines';
+import { ajouterARoutine, enregistrerOrdreRoutine, importerRoutine } from './routines';
 
 let n = 0;
 let base: BaseLoulou;
@@ -39,5 +39,8 @@ describe('importerRoutine', () => {
     expect(exercicesDeRoutine(await base.exercices.toArray(), 'etirement').map((e) => e.id)).toEqual(['pigeon']);
     expect(await base.exercices.get('papillon')).toMatchObject({ horsRoutine: true, categorie: 'etirement' });
     expect((await base.seances.get('s1'))?.exercices?.[0].exerciceId).toBe('papillon');
+
+    await ajouterARoutine('papillon', 'etirement', base);
+    expect(exercicesDeRoutine(await base.exercices.toArray(), 'etirement').map((e) => e.id)).toEqual(['pigeon', 'papillon']);
   });
 });

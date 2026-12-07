@@ -5,12 +5,14 @@ import { Feuille } from './Feuille';
 import { IconeCroix } from './controles';
 
 /** Choisir un exercice du catalogue : recherche, suggestions en tête, liste par groupe. */
-export function ChoixExercice({ titre, exercices, suggestions = [], exclus = [], texteSuggestions, onChoisir, onFermer, onCreer }: {
+export function ChoixExercice({ titre, exercices, suggestions = [], exclus = [], texteSuggestions, texteVide, onChoisir, onFermer, onCreer }: {
   titre: string;
   exercices: Exercice[];
   suggestions?: string[];
   exclus?: string[];
   texteSuggestions?: string;
+  /** Message quand il n'y a rien à proposer (sans recherche). */
+  texteVide?: string;
   onChoisir: (id: string) => void;
   onFermer: () => void;
   onCreer?: () => void;
@@ -49,7 +51,7 @@ export function ChoixExercice({ titre, exercices, suggestions = [], exclus = [],
             ))}
           </div>
         ))}
-        {trouves.length === 0 && <p className="secondaire" style={{ padding: '16px 0' }}>Aucun exercice trouvé.</p>}
+        {trouves.length === 0 && <p className="secondaire" style={{ padding: '16px 0' }}>{(!recherche && texteVide) || 'Aucun exercice trouvé.'}</p>}
       </div>
       {onCreer && (
         <button className="ajout-pointille" onClick={onCreer}>+ Créer un exercice</button>

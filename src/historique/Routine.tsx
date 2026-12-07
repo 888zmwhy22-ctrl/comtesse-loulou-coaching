@@ -3,11 +3,13 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { FicheExercice } from '../catalogue/FicheExercice';
 import { formaterDuree } from '../domain/catalogue';
-import { estEnReps, exercicesDeRoutine, passages, texteMesure } from '../domain/routines';
+import { ajoutablesARoutine, estEnReps, exercicesDeRoutine, passages, texteMesure } from '../domain/routines';
 import type { Exercice, Seance } from '../domain/types';
 import { debloquerSon, garderEcranAllume, sonFinRepos } from '../services/appareil';
 import { enregistrerSeance } from '../services/historique';
 import { nouvelId } from '../services/programmes';
+import { ajouterARoutine } from '../services/routines';
+import { ChoixExercice } from '../ui/ChoixExercice';
 import { EnTete } from '../ui/controles';
 import { NOMS_ROUTINE, type CategorieRoutine } from './format';
 import { ImportRoutine } from './ImportRoutine';
@@ -18,7 +20,12 @@ import { ReordonnerRoutine } from './ReordonnerRoutine';
  * Les exercices en durée ont un minuteur (un passage par série, et par côté).
  */
 export function Routine({ categorie, onFermer }: { categorie: CategorieRoutine; onFermer: (texte?: string) => void }) {
-  const exercices = useLiveQuery(async () => exercicesDeRoutine(await db.exercices.toArray(), categorie), [categorie]);
+  const donnees = useLiveQuery(async () => {
+    const tous = await db.exercices.toArray();
+    return { routine: exercicesDeRoutine(tous, categorie), ajoutables: ajoutablesARoutine(tous, categorie) };
+  }, [categorie]);
+  const exercices = donnees?.routine;
+  const [ajouter, setAjouter] = useState(false);
   const [debut] = useState(() => new Date());
   const [faits, setFaits] = useState<{ id: string; ts: string }[]>([]);
   const [tours, setTours] = useState<Record<string, number>>({});
@@ -94,7 +101,7 @@ export function Routine({ categorie, onFermer }: { categorie: CategorieRoutine; 
         <section className="carte vide">
           <p className="secondaire">Aucun exercice dans cette routine. Crée-en un, ou importe la routine depuis un fichier Excel.</p>
           <div className="boutons">
-            <button className="bouton secondaire" onClick={() => setEcran('creer')}>Créer un exercice</button>
+            <button className="bouton secondaire" onClick={() => setAjouter(true)}>Ajouter un exercice</button>
             <button className="bouton neutre" onClick={() => setEcran('import')}>Importer une routine</button>
           </div>
         </section>
@@ -140,8 +147,19 @@ export function Routine({ categorie, onFermer }: { categorie: CategorieRoutine; 
             <button className="bouton neutre fond-blanc" onClick={() => setEcran('ordre')}>Réordonner</button>
             <button className="bouton neutre fond-blanc" onClick={() => setEcran('import')}>Importer Excel</button>
           </div>
-          <button className="ajout-pointille" onClick={() => setEcran('creer')}>+ Nouvel exercice de {NOMS_ROUTINE[categorie].toLowerCase()}</button>
+          <button className="ajout-pointille" onClick={() => setAjouter(true)}>+ Ajouter un exercice</button>
         </>
+      )}
+
+      {ajouter && (
+        <ChoixExercice titre="Ajouter un exercice" exercices={donnees!.ajoutables}
+          texteVide={`Tous les exercices de ${NOMS_ROUTINE[categorie].toLowerCase()} sont déjà dans la routine. Crée-en un nouveau.`}
+          onFermer={() => setAjouter(false)}
+          onCreer={() => { setAjouter(false); setEcran('creer'); }}
+          onChoisir={(id) => {
+            setAjouter(false);
+            ajouterARoutine(id, categorie).then(() => setAnnonce('Exercice ajouté à la fin de la routine.')).catch(() => {});
+          }} />
       )}
     </>
   );

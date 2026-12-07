@@ -291,3 +291,21 @@ export function preparerImportRoutine(
   }
   return { fiches: [...modifiees].map((id) => fiches.get(id)!), routines: [...ordres.keys()], retires };
 }
+
+/**
+ * « Ajouter un exercice » : remet un exercice de la même catégorie (retiré ou non) dans la routine, à la fin.
+ * Renvoie les fiches dont la place change (toute la routine est renumérotée 1, 2, 3…).
+ */
+export function ajouterEnFin(catalogue: Exercice[], categorie: CategorieRoutine, id: string): Exercice[] {
+  const ex = catalogue.find((e) => e.id === id);
+  if (!ex) throw new Error(`Exercice introuvable : ${id}.`);
+  if (ex.categorie !== categorie) throw new Error(`« ${ex.nom} » n'est pas un exercice de ${NOMS_ROUTINE[categorie]}.`);
+  const { horsRoutine: _remis, ...remis } = ex;
+  const liste = [...exercicesDeRoutine(catalogue, categorie).filter((e) => e.id !== id), remis];
+  const ordre = ordresDepuisListe(liste.map((e) => e.id));
+  return liste.filter((e) => e === remis || e.ordreRoutine !== ordre[e.id]).map((e) => ({ ...e, ordreRoutine: ordre[e.id] }));
+}
+
+/** Exercices proposés par « Ajouter un exercice » : même catégorie, pas déjà dans la routine (les retirés compris). */
+export const ajoutablesARoutine = (catalogue: Exercice[], categorie: CategorieRoutine) =>
+  catalogue.filter((e) => e.categorie === categorie && e.horsRoutine);
