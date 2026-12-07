@@ -56,9 +56,12 @@ export function historiqueExercice(seances: Seance[], ex: Exercice, saufSeanceId
 const horsDecharge = (p: Passage[]) => p.filter((x) => !x.seance.decharge);
 
 /** Valeur affichée sur la courbe : 1RM estimé (ou meilleure charge). */
-export function valeurCourbe(se: SeanceExercice, ex: Exercice, mode: '1rm' | 'charge'): number | undefined {
+export type ModeCourbe = '1rm' | 'charge' | 'reps';
+
+export function valeurCourbe(se: SeanceExercice, ex: Exercice, mode: ModeCourbe): number | undefined {
   const series = seriesDeTravail(se).filter((s) => repsDe(s) > 0);
   if (!series.length) return undefined;
+  if (mode === 'reps') return Math.max(...series.map(repsDe));
   if (mode === 'charge' || sansCharge(ex)) return Math.max(...series.map((s) => s.poids));
   return Math.round(Math.max(...series.map((s) => epley(s.poids, repsDe(s)))) * 10) / 10;
 }
@@ -113,4 +116,34 @@ export function asymetrie(passages: Passage[], ex: Exercice, seances = 3, seuil 
   if (!ex.unilateral) return false;
   const p = horsDecharge(passages).slice(-seances);
   return p.length === seances && p.every((x) => (ecartGD(x.se) ?? 0) > seuil);
+}
+
+export interface PointCourbe { date: string; valeur: number; decharge: boolean; seanceId: string }
+
+/** Points de la courbe d'un exercice, du plus ancien au plus récent. */
+export function pointsCourbe(seances: Seance[], ex: Exercice, mode: ModeCourbe): PointCourbe[] {
+  return historiqueExercice(seances.filter((s) => s.fin), ex).flatMap((p) => {
+    const valeur = valeurCourbe(p.se, ex, mode);
+    return valeur === undefined ? [] : [{ date: p.date, valeur, decharge: p.seance.decharge, seanceId: p.seance.id }];
+  });
+}
+
+/** Graduations « rondes » pour l'axe vertical : 3 à 6 valeurs couvrant [min, max]. */
+export function graduations(min: number, max: number): number[] {
+  if (min === max) { min -= 1; max += 1; }
+  const brut = (max - min) / 4;
+  const puissance = 10 ** Math.floor(Math.log10(brut));
+  const pas = [1, 2, 2.5, 5, 10].map((k) => k * puissance).find((p) => p >= brut)!;
+  const debut = Math.floor(min / pas) * pas;
+  const res: number[] = [];
+  for (let v = debut; v < max + pas; v += pas) res.push(Math.round(v * 1000) / 1000);
+  return res;
+}
+
+/** Évolution entre le premier et le dernier point (hors décharge). */
+export function evolutionCourbe(points: PointCourbe[]): { debut: number; fin: number; ecart: number } | undefined {
+  const p = points.filter((x) => !x.decharge);
+  if (p.length < 2) return undefined;
+  const debut = p[0].valeur, fin = p[p.length - 1].valeur;
+  return { debut, fin, ecart: Math.round((fin - debut) * 10) / 10 };
 }

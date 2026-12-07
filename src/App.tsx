@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { TableauDeBord } from './onglets/TableauDeBord';
-import { OngletVide } from './onglets/OngletVide';
 import { Programmes } from './onglets/Programmes';
 import { Historique } from './onglets/Historique';
+import { Progression } from './onglets/Progression';
 import { FormActivite } from './historique/FormActivite';
 import { Routine } from './historique/Routine';
 import { Demarrer, type AutreActivite } from './seance/Demarrer';
@@ -25,6 +25,7 @@ export function App() {
   const [onglet, setOnglet] = useState<Onglet>('tableau');
   const [mode, setMode] = useState<Mode>({ type: 'onglets' });
   const [annonce, setAnnonce] = useState<string | undefined>();
+  const [exerciceProgression, setExerciceProgression] = useState<string | undefined>();
   const enCours = useLiveQuery(() => seanceEnCours(), []);
 
   // Au lancement, une séance laissée ouverte reprend où elle s'était arrêtée.
@@ -66,12 +67,10 @@ export function App() {
         {onglet === 'tableau' && (
           <TableauDeBord annonce={annonce} onFermerAnnonce={() => setAnnonce(undefined)}
             enCours={enCours ?? undefined}
+            onOuvrirExercice={(id) => { setExerciceProgression(id); setOnglet('progression'); scrollTo(0, 0); }}
             onDemarrer={() => (enCours ? setMode({ type: 'seance', id: enCours.id }) : setMode({ type: 'demarrer' }))} />
         )}
-        {onglet === 'progression' && (
-          <OngletVide titre="Progression" icone={<IconeProgression />}
-            texte="La courbe de chaque exercice apparaîtra ici après tes premières séances." />
-        )}
+        {onglet === 'progression' && <Progression exerciceId={exerciceProgression} onChoisir={setExerciceProgression} />}
         {onglet === 'historique' && (
           <Historique />
         )}

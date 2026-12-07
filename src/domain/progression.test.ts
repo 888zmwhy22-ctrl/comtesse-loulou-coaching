@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import seed from '../../seed/catalogue.json';
 import {
   asymetrie, ecartGD, enStagnation, epley, historiqueExercice, meilleureSerie, pretAMonter, progresse,
-  regresse, repsDe, scoreSerie, valeurCourbe,
+  regresse, repsDe, scoreSerie, valeurCourbe, pointsCourbe, graduations, evolutionCourbe,
 } from './progression';
 import type { Exercice, Seance, Serie } from './types';
 
@@ -125,5 +125,31 @@ describe('asymétrie', () => {
     const ok = [1, 2, 3].map((j) => seance(j, mono.id, [sGD(10, j === 2 ? 11 : 12, 10)]));
     expect(asymetrie(historiqueExercice(ok, mono), mono)).toBe(false);
     expect(asymetrie(historiqueExercice(asym, couche), couche)).toBe(false);
+  });
+});
+
+describe('courbe', () => {
+  it('reps : meilleure série en reps (côté faible pour un unilatéral)', () => {
+    expect(valeurCourbe({ exerciceId: 'x', rangReel: 1, series: [s(-20, 8), s(-15, 5)] }, tractions, 'reps')).toBe(8);
+    expect(valeurCourbe({ exerciceId: 'x', rangReel: 1, series: [sGD(10, 12, 9)] }, mono, 'reps')).toBe(9);
+  });
+  it('points dans l\'ordre, séances non terminées exclues, décharge signalée', () => {
+    const p = pointsCourbe([
+      seance(3, couche.id, [s(60, 10)], { decharge: true }),
+      seance(1, couche.id, [s(55, 12)]),
+      seance(4, couche.id, [s(62.5, 10)], { fin: undefined }),
+    ], couche, 'charge');
+    expect(p.map((x) => [x.valeur, x.decharge])).toEqual([[55, false], [60, true]]);
+  });
+  it('graduations rondes', () => {
+    expect(graduations(52, 81)).toEqual([50, 60, 70, 80, 90]);
+    expect(graduations(-20, -12)).toEqual([-20, -18, -16, -14, -12]);
+    expect(graduations(40, 40)).toEqual([39, 39.5, 40, 40.5, 41]);
+  });
+  it('évolution hors décharge', () => {
+    const pts = [{ valeur: 50, decharge: false }, { valeur: 40, decharge: true }, { valeur: 57.5, decharge: false }]
+      .map((x, i) => ({ ...x, date: String(i), seanceId: String(i) }));
+    expect(evolutionCourbe(pts)).toEqual({ debut: 50, fin: 57.5, ecart: 7.5 });
+    expect(evolutionCourbe(pts.slice(0, 1))).toBeUndefined();
   });
 });
