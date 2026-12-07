@@ -3,10 +3,10 @@ import { db as dbParDefaut, type BaseLoulou } from '../db/db';
 import { creerSeance } from '../domain/seance';
 import type { Seance, VersionProgramme } from '../domain/types';
 import { cleSemaine } from '../domain/volume';
+import { CLE_CHRONO } from './chrono';
 import { nouvelId } from './programmes';
 
 export const CLE_POSITION = 'seancePosition';   // { id, index }
-export const CLE_REPOS = 'finRepos';            // { fin: ms, duree: s }
 export const cleDecharge = (d: Date) => `decharge:${cleSemaine(d)}`;
 
 /** La séance commencée et pas encore terminée, s'il y en a une. */
@@ -43,7 +43,7 @@ export async function terminerSeance(
   if (!s) return;
   const exercices = (s.exercices ?? []).filter((e) => e.series.length > 0 || e.rangPrevu);
   await base.seances.put({ ...s, ...infos, exercices, fin: new Date().toISOString() });
-  await base.meta.bulkDelete([CLE_POSITION, CLE_REPOS]);
+  await base.meta.bulkDelete([CLE_POSITION, CLE_CHRONO]);
 }
 
 /** Abandon : une séance sans série disparaît ; avec des séries, elle part à la corbeille. */
@@ -53,5 +53,5 @@ export async function abandonnerSeance(id: string, base: BaseLoulou = dbParDefau
   const aDesSeries = (s.exercices ?? []).some((e) => e.series.length > 0);
   if (aDesSeries) await base.seances.put({ ...s, fin: new Date().toISOString(), supprimeeLe: new Date().toISOString() });
   else await base.seances.delete(id);
-  await base.meta.bulkDelete([CLE_POSITION, CLE_REPOS]);
+  await base.meta.bulkDelete([CLE_POSITION, CLE_CHRONO]);
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { TableauDeBord } from './onglets/TableauDeBord';
 import { Programmes } from './onglets/Programmes';
@@ -9,6 +9,7 @@ import { Routine } from './historique/Routine';
 import { Demarrer, type AutreActivite } from './seance/Demarrer';
 import { EcranSeance } from './seance/EcranSeance';
 import { seanceEnCours } from './services/seance';
+import { PastilleChrono } from './ui/Chrono';
 import { IconeHistorique, IconeProgrammes, IconeProgression, IconeTableau } from './ui/icones';
 
 export type Onglet = 'tableau' | 'progression' | 'historique' | 'programmes';
@@ -27,48 +28,86 @@ export function App() {
   const [annonce, setAnnonce] = useState<string | undefined>();
   const [exerciceProgression, setExerciceProgression] = useState<string | undefined>();
   const enCours = useLiveQuery(() => seanceEnCours(), []);
+  const defilementSeance = useRef(0);
 
   // Au lancement, une séance laissée ouverte reprend où elle s'était arrêtée.
   useEffect(() => {
     seanceEnCours().then((s) => { if (s) setMode({ type: 'seance', id: s.id }); });
   }, []);
 
+  const ouvrirSeance = useCallback((id: string) => {
+    setMode({ type: 'seance', id });
+    requestAnimationFrame(() => scrollTo(0, defilementSeance.current));
+  }, []);
+
+  // Retour aux onglets : la séance reste en cours, rien n'est terminé.
+  const retourOnglets = useCallback(() => {
+    defilementSeance.current = scrollY;
+    setMode({ type: 'onglets' });
+    scrollTo(0, 0);
+  }, []);
+
   const quitterSeance = useCallback((texte?: string) => {
+    defilementSeance.current = 0;
     setMode({ type: 'onglets' });
     setOnglet('tableau');
     setAnnonce(texte);
     scrollTo(0, 0);
   }, []);
 
-  if (mode.type === 'seance') return <EcranSeance key={mode.id} seanceId={mode.id} onQuitter={quitterSeance} />;
+  // L'écran de séance reste monté tant qu'une séance est en cours, caché quand on est ailleurs.
+  const idSeance = mode.type === 'seance' ? mode.id : enCours?.id;
+  const surSeance = mode.type === 'seance';
+  const seanceMontee = idSeance && (
+    <div hidden={!surSeance}>
+      <EcranSeance key={idSeance} seanceId={idSeance} onQuitter={quitterSeance} onRetour={retourOnglets} />
+    </div>
+  );
+  const pastille = (
+    <PastilleChrono position={surSeance ? 'seance' : mode.type === 'onglets' ? 'onglets' : 'bas'}
+      seance={enCours && !surSeance ? enCours.nomSeance ?? 'Séance' : undefined}
+      onOuvrirSeance={() => enCours && ouvrirSeance(enCours.id)} />
+  );
+
+  if (surSeance) return <>{seanceMontee}{pastille}</>;
   if (mode.type === 'demarrer') {
     return (
-      <main className="app">
-        <Demarrer onRetour={() => setMode({ type: 'onglets' })}
-          onSeance={async () => { const s = await seanceEnCours(); if (s) setMode({ type: 'seance', id: s.id }); }}
-          onAutre={(activite) => setMode({ type: 'autre', activite })} />
-      </main>
+      <>
+        {seanceMontee}
+        <main className="app">
+          <Demarrer enCours={enCours ?? undefined} onRetour={() => setMode({ type: 'onglets' })}
+            onReprendre={(id) => ouvrirSeance(id)}
+            onSeance={async () => { const s = await seanceEnCours(); if (s) { defilementSeance.current = 0; ouvrirSeance(s.id); } }}
+            onAutre={(activite) => setMode({ type: 'autre', activite })} />
+        </main>
+        {pastille}
+      </>
     );
   }
   if (mode.type === 'autre') {
     const a = mode.activite;
     return (
-      <main className="app">
-        {a === 'natation' || a === 'course'
-          ? <FormActivite type={a} onFermer={(t) => (t ? quitterSeance(t) : setMode({ type: 'demarrer' }))} />
-          : <Routine categorie={a} onFermer={(t) => (t ? quitterSeance(t) : setMode({ type: 'demarrer' }))} />}
-      </main>
+      <>
+        {seanceMontee}
+        <main className="app">
+          {a === 'natation' || a === 'course'
+            ? <FormActivite type={a} onFermer={(t) => (t ? quitterSeance(t) : setMode({ type: 'demarrer' }))} />
+            : <Routine categorie={a} onFermer={(t) => (t ? quitterSeance(t) : setMode({ type: 'demarrer' }))} />}
+        </main>
+        {pastille}
+      </>
     );
   }
 
   return (
     <>
+      {seanceMontee}
       <main className="app">
         {onglet === 'tableau' && (
           <TableauDeBord annonce={annonce} onFermerAnnonce={() => setAnnonce(undefined)}
             enCours={enCours ?? undefined}
             onOuvrirExercice={(id) => { setExerciceProgression(id); setOnglet('progression'); scrollTo(0, 0); }}
-            onDemarrer={() => (enCours ? setMode({ type: 'seance', id: enCours.id }) : setMode({ type: 'demarrer' }))} />
+            onDemarrer={() => (enCours ? ouvrirSeance(enCours.id) : setMode({ type: 'demarrer' }))} />
         )}
         {onglet === 'progression' && <Progression exerciceId={exerciceProgression} onChoisir={setExerciceProgression} />}
         {onglet === 'historique' && (
@@ -76,6 +115,7 @@ export function App() {
         )}
         {onglet === 'programmes' && <Programmes />}
       </main>
+      {pastille}
       <nav className="onglets" aria-label="Onglets">
         <div className="onglets-inner">
           {ONGLETS.map((o) => (

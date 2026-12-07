@@ -6,7 +6,7 @@ import { apportParCible } from './volume';
 export const COLONNES = [
   'Programme', 'Séance', 'Ordre', 'Exercice', 'Muscle principal', 'Muscles secondaires',
   'Muscles tertiaires', 'Stabilisateurs', 'Type de charge', 'Séries', 'Reps min', 'Reps max',
-  'Poids cible (kg)', 'Repos (s)', 'Superset', 'Note',
+  'Poids cible (kg)', 'Repos (s)', 'Superset', 'Note', 'ID exercice',
 ] as const;
 
 const OBLIGATOIRES = ['Programme', 'Séance', 'Ordre', 'Exercice', 'Séries', 'Reps min', 'Reps max'];
@@ -18,6 +18,8 @@ export interface LigneProgramme {
   seance: string;
   ordre: number;
   exercice: string;
+  /** Colonne facultative « ID exercice » : identifiant de la feuille Catalogue du dernier export. */
+  idExercice?: string;
   musclePrincipal?: string;
   musclesSecondaires: string[];
   musclesTertiaires: string[];
@@ -139,7 +141,7 @@ export function lireLignesProgramme(
       return;
     }
     lignes.push({
-      numero, programme, seance, ordre, exercice, musclePrincipal,
+      numero, programme, seance, ordre, exercice, idExercice: texte(val('ID exercice')) || undefined, musclePrincipal,
       musclesSecondaires, musclesTertiaires, stabilisateurs, typeCharge: typeCharge!,
       series, repsMin, repsMax, poidsCible, reposSec,
       superset: VRAI.has(normaliser(texte(val('Superset')))),
@@ -157,17 +159,33 @@ export function lireLignesProgramme(
 export interface Rapprochement {
   nom: string;
   cle: string;
-  exerciceId?: string;   // fiche du catalogue de même nom, s'il y en a une
+  exerciceId?: string;   // fiche du catalogue retrouvée, s'il y en a une
+  /** Comment la fiche a été retrouvée. */
+  par?: 'id' | 'nom' | 'alias';
   ligne: LigneProgramme; // première ligne où l'exercice apparaît
 }
 
-/** Rapproche chaque exercice du fichier d'une fiche du catalogue, par le nom. */
+/** Clé d'un exercice du fichier : son ID s'il en a un, sinon son nom. */
+export const cleLigne = (l: Pick<LigneProgramme, 'exercice' | 'idExercice'>) =>
+  (l.idExercice ? `id:${l.idExercice}` : normaliser(l.exercice));
+
+/** Rapproche chaque exercice du fichier d'une fiche du catalogue : par ID, puis nom exact, puis alias. */
 export function rapprocherExercices(lignes: LigneProgramme[], catalogue: Exercice[]): Rapprochement[] {
+  const ids = new Set(catalogue.map((e) => e.id));
   const parNom = new Map(catalogue.map((e) => [normaliser(e.nom), e.id]));
+  const parAlias = new Map<string, string>();
+  for (const e of catalogue) for (const a of e.alias ?? []) if (!parAlias.has(normaliser(a))) parAlias.set(normaliser(a), e.id);
   const vus = new Map<string, Rapprochement>();
   for (const l of lignes) {
-    const cle = normaliser(l.exercice);
-    if (!vus.has(cle)) vus.set(cle, { nom: l.exercice, cle, exerciceId: parNom.get(cle), ligne: l });
+    const cle = cleLigne(l);
+    if (vus.has(cle)) continue;
+    const nom = normaliser(l.exercice);
+    const trouve: Pick<Rapprochement, 'exerciceId' | 'par'> =
+      l.idExercice && ids.has(l.idExercice) ? { exerciceId: l.idExercice, par: 'id' }
+        : parNom.has(nom) ? { exerciceId: parNom.get(nom), par: 'nom' }
+          : parAlias.has(nom) ? { exerciceId: parAlias.get(nom), par: 'alias' }
+            : {};
+    vus.set(cle, { nom: l.exercice, cle, ligne: l, ...trouve });
   }
   return [...vus.values()];
 }
@@ -211,7 +229,7 @@ export function construireVersion(
   for (const l of lignes) {
     let s = seances.find((x) => normaliser(x.nom) === normaliser(l.seance));
     if (!s) { s = { nom: l.seance, ordre: seances.length + 1, exercices: [] }; seances.push(s); }
-    const exerciceId = correspondance[normaliser(l.exercice)];
+    const exerciceId = correspondance[cleLigne(l)];
     if (!exerciceId) throw new Error(`Exercice non rapproché : ${l.exercice}`);
     s.exercices.push({
       exerciceId, ordre: l.ordre, series: l.series, repsMin: l.repsMin, repsMax: l.repsMax,
@@ -299,7 +317,7 @@ export function lignesExport(
         programme.nom, s.nom, e.ordre, ex?.nom ?? e.exerciceId,
         liste(ex, 'principal'), liste(ex, 'secondaire'), liste(ex, 'tertiaire'), liste(ex, 'stabilisateur'),
         LIBELLE_TYPE[ex?.typeCharge ?? 'externe'], e.series, e.repsMin, e.repsMax,
-        e.poidsCible ?? '', e.reposSec, e.supersetAvecSuivant ? 'Oui' : '', e.note ?? '',
+        e.poidsCible ?? '', e.reposSec, e.supersetAvecSuivant ? 'Oui' : '', e.note ?? '', e.exerciceId,
       ]);
     }
   }

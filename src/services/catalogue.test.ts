@@ -4,7 +4,7 @@ import { BaseLoulou } from '../db/db';
 import { nouvelExercice } from '../domain/catalogue';
 import {
   EXERCICES_DEPART, chargerCatalogueDepart, enregistrerExercice, initialiserCatalogue,
-  supprimerExercice,
+  supprimerExercice, validerMuscles,
 } from './catalogue';
 import { revenirAuDernierInstantane } from './sauvegarde';
 
@@ -61,9 +61,34 @@ describe('enregistrerExercice', () => {
       ...nouvelExercice(), nom: 'Squat (Technogym)', groupe: 'Jambes', materiel: 'Machine', marque: ' Technogym ', note: ' ',
       muscles: [{ muscleId: 'quadriceps', niveau: 'principal' }],
     }, base);
-    expect(id2).toBe('squat-technogym');
+    expect(id2).toMatch(/^squat-technogym-[a-z0-9]{4}$/);
     const fiche = await base.exercices.get(id2);
-    expect(fiche).toMatchObject({ marque: 'Technogym', note: undefined });
+    expect(fiche).toMatchObject({ marque: 'Technogym', note: undefined, creeDansApp: true });
+  });
+
+  it('garde le même identifiant après un renommage', async () => {
+    nouvelleBase();
+    await initialiserCatalogue(base);
+    const dips = (await base.exercices.get('dips'))!;
+    const id = await enregistrerExercice({ ...dips, nom: 'Dips lestés' }, base);
+    expect(id).toBe('dips');
+    expect(await base.exercices.get('dips')).toMatchObject({ nom: 'Dips lestés' });
+    expect((await base.exercices.get('dips'))?.creeDansApp).toBeUndefined();
+  });
+});
+
+describe('validerMuscles', () => {
+  it('retire la mention « créé dans l’app » de cette fiche seulement', async () => {
+    nouvelleBase();
+    await initialiserCatalogue(base);
+    const id = await enregistrerExercice({
+      ...nouvelExercice(), nom: 'Butterfly machine', groupe: 'Pecs', materiel: 'Machine',
+      muscles: [{ muscleId: 'pecs-milieu', niveau: 'principal' }],
+    }, base);
+    await base.exercices.update('dips', { creeDansApp: true });
+    await validerMuscles(id, base);
+    expect((await base.exercices.get(id))?.creeDansApp).toBeUndefined();
+    expect((await base.exercices.get('dips'))?.creeDansApp).toBe(true);
   });
 });
 

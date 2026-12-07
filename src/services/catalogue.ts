@@ -2,7 +2,7 @@
 import seed from '../../seed/catalogue.json';
 import { db as dbParDefaut, type BaseLoulou } from '../db/db';
 import {
-  estUtilise, genererId, retirerDeHistorique, usagesExercice, validerExercice,
+  estUtilise, genererIdApp, retirerDeHistorique, usagesExercice, validerExercice,
 } from '../domain/catalogue';
 import type { Exercice, Muscle } from '../domain/types';
 import { prendreInstantane } from './sauvegarde';
@@ -45,7 +45,11 @@ export class ErreurCatalogue extends Error {
   }
 }
 
-/** Crée (id vide) ou met à jour une fiche, après validation. Renvoie l'identifiant. */
+/**
+ * Crée (id vide) ou met à jour une fiche, après validation. Renvoie l'identifiant.
+ * L'identifiant ne change jamais, même si l'exercice est renommé. Une fiche créée ici
+ * reçoit un identifiant avec suffixe aléatoire et la mention « créé dans l'app ».
+ */
 export async function enregistrerExercice(ex: Exercice, base: BaseLoulou = dbParDefaut): Promise<string> {
   return base.transaction('rw', [base.exercices, base.muscles], async () => {
     const tous = await base.exercices.toArray();
@@ -56,13 +60,19 @@ export async function enregistrerExercice(ex: Exercice, base: BaseLoulou = dbPar
       marque: ex.marque?.trim() || undefined,
       note: ex.note?.trim() || undefined,
       dureeSec: ex.categorie === 'muscu' ? undefined : ex.dureeSec,
-      id: ex.id || genererId(ex.nom, tous.map((e) => e.id)),
+      id: ex.id || genererIdApp(ex.nom, tous.map((e) => e.id)),
+      ...(ex.id ? {} : { creeDansApp: true }),
     };
     const erreurs = validerExercice(fiche, tous, await base.muscles.toArray());
     if (erreurs.length) throw new ErreurCatalogue(erreurs);
     await base.exercices.put(fiche);
     return fiche.id;
   });
+}
+
+/** « Valider les muscles » : l'utilisateur confirme la fiche, la mention « créé dans l'app » est retirée. */
+export async function validerMuscles(id: string, base: BaseLoulou = dbParDefaut) {
+  await base.exercices.where('id').equals(id).modify((e) => { delete e.creeDansApp; });
 }
 
 export async function usagesDe(id: string, base: BaseLoulou = dbParDefaut) {

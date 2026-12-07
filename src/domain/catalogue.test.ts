@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import seed from '../../seed/catalogue.json';
 import {
-  apportParSerie, estUtilise, suggestionsRemplacement, filtrerExercices, formaterDuree, genererId, grouperParGroupe,
+  ajouterAlias, apportParSerie, estUtilise, exercicesProches, genererIdApp, nomsProches, suggestionsRemplacement, filtrerExercices, formaterDuree, genererId, grouperParGroupe,
   lireNombre, niveauSuivant, normaliser, nouvelExercice, retirerDeHistorique, usagesExercice,
   validerExercice,
 } from './catalogue';
@@ -204,5 +204,51 @@ describe('suggestionsRemplacement', () => {
     expect(s).not.toContain('squat');
     const curl = catalogue.find((e) => e.id === 'curl-halteres-assis')!;
     expect(suggestionsRemplacement(curl, catalogue, cible).slice(0, 2)).toEqual(['curl-larry-scott-machine', 'curl-larry-scott-pupitre']);
+  });
+});
+
+describe('identifiants et doublons', () => {
+  const cat = catalogue;
+  it('identifiant d’un exercice créé dans l’app : nom + suffixe aléatoire, unique', () => {
+    let i = 0;
+    const suite = [0, 0, 0, 0, 0.5, 0.5, 0.5, 0.5];
+    const id = genererIdApp('Développé couché (Technogym)', ['developpe-couche-technogym-aaaa'], () => suite[i++ % suite.length]);
+    expect(id).toMatch(/^developpe-couche-technogym-[a-z0-9]{4}$/);
+    expect(id).not.toBe('developpe-couche-technogym-aaaa');
+  });
+
+  it('noms proches : inclusion, faute de frappe, mots en commun', () => {
+    expect(nomsProches('Butterfly', 'Butterfly machine')).toBe(true);
+    expect(nomsProches('Butterfy', 'Butterfly')).toBe(true);
+    expect(nomsProches('Développé incliné haltères', 'Développé incliné convergent')).toBe(true);
+    expect(nomsProches('Leg extension', 'Leg curl couché')).toBe(false);
+    expect(nomsProches('Squat', 'Hip thrust')).toBe(false);
+  });
+
+  it('avertit seulement pour le même muscle principal', () => {
+    const nouveau = { id: '', nom: 'Butterfly machine', muscles: [{ muscleId: 'pecs-milieu', niveau: 'principal' as const }] };
+    expect(exercicesProches(nouveau, cat).map((e) => e.id)).toEqual(['butterfly']);
+    const autreMuscle = { ...nouveau, nom: 'Butterfly', muscles: [{ muscleId: 'epaules-arriere', niveau: 'principal' as const }] };
+    expect(exercicesProches(autreMuscle, cat).map((e) => e.id)).toEqual(['reverse-butterfly']);
+    expect(exercicesProches({ ...nouveau, muscles: [] }, cat)).toEqual([]);
+  });
+
+  it('les alias comptent aussi', () => {
+    const avecAlias = cat.map((e) => (e.id === 'curl-halteres-assis' ? { ...e, alias: ['Curl araignée'] } : e));
+    const nouveau = { id: '', nom: 'Curl araignee', muscles: [{ muscleId: 'biceps', niveau: 'principal' as const }] };
+    expect(exercicesProches(nouveau, avecAlias).map((e) => e.id)).toContain('curl-halteres-assis');
+  });
+
+  it('ajouterAlias : sans doublon ni le nom lui-même', () => {
+    const dips = cat.find((e) => e.id === 'dips')!;
+    const a = ajouterAlias(dips, 'Dips aux barres');
+    expect(a.alias).toEqual(['Dips aux barres']);
+    expect(ajouterAlias(a, 'dips aux BARRES')).toBe(a);
+    expect(ajouterAlias(dips, 'DIPS')).toBe(dips);
+  });
+
+  it('la recherche trouve aussi par alias', () => {
+    const avecAlias = cat.map((e) => (e.id === 'dips' ? { ...e, alias: ['Barres parallèles'] } : e));
+    expect(filtrerExercices(avecAlias, 'paralleles').map((e) => e.id)).toEqual(['dips']);
   });
 });

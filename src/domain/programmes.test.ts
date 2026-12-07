@@ -81,6 +81,23 @@ describe('rapprochement et construction', () => {
     ]);
   });
 
+  it('rapproche par ID, puis nom exact, puis alias', () => {
+    const avecAlias = catalogue.map((e) => (e.id === 'curl-halteres-assis' ? { ...e, alias: ['Curl araignée'] } : e));
+    const f = [[...COLONNES],
+      ['P', 'S', 1, 'Dips aux barres', '', '', '', '', '', 3, 8, 12, '', '', '', '', 'dips'],
+      ['P', 'S', 2, 'Butterfly', '', '', '', '', '', 3, 8, 12, '', '', '', '', 'id-invente'],
+      ['P', 'S', 3, 'Curl araignée', '', '', '', '', '', 3, 8, 12],
+      ['P', 'S', 4, 'Nouveau truc', '', '', '', '', '', 3, 8, 12],
+    ];
+    const r = rapprocherExercices(lireLignesProgramme(f, muscles).lignes, avecAlias);
+    expect(r.map((x) => [x.cle, x.exerciceId, x.par])).toEqual([
+      ['id:dips', 'dips', 'id'],
+      ['id:id-invente', 'butterfly', 'nom'],
+      ['curl araignee', 'curl-halteres-assis', 'alias'],
+      ['nouveau truc', undefined, undefined],
+    ]);
+  });
+
   it('prépare une fiche pour un exercice inconnu avec les muscles du fichier', () => {
     const ex = exerciceDepuisLigne(lignes[3], 'curl-araignee');
     expect(ex).toMatchObject({ groupe: 'Bras', repsMin: 10, repsMax: 12, reposSec: 60 });

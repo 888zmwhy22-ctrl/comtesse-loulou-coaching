@@ -9,19 +9,21 @@ import {
 } from '../domain/seance';
 import type { Exercice, ExerciceProgramme, Seance, SeanceExercice } from '../domain/types';
 import { resumeLigne } from '../programmes/format';
+import { texteCharge } from '../domain/poids';
 import { debloquerSon, garderEcranAllume, sonValidation } from '../services/appareil';
-import { CLE_POSITION, CLE_REPOS } from '../services/seance';
+import { lancerRepos } from '../services/chrono';
+import { CLE_POSITION } from '../services/seance';
 import { ChoixExercice } from '../ui/ChoixExercice';
 import { Feuille } from '../ui/Feuille';
 import { Glissable } from '../ui/Glissable';
 import { Compteur, IconeCroix, Segments } from '../ui/controles';
-import { BarreRepos } from './BarreRepos';
 import { ChampGros } from './ChampGros';
+import { ChampPoids } from './ChampPoids';
 import { RecapSeance } from './RecapSeance';
 
 type FeuilleOuverte =
   | { type: 'tous' } | { type: 'remplacer' } | { type: 'ajouter' } | { type: 'creer'; pour: 'remplacer' | 'ajouter' }
-  | { type: 'note' } | { type: 'gene' } | { type: 'rang' } | { type: 'serie'; i: number } | { type: 'recap' };
+  | { type: 'modifier' } | { type: 'note' } | { type: 'gene' } | { type: 'rang' } | { type: 'serie'; i: number } | { type: 'recap' };
 
 const ZONES = [
   { valeur: 'epaule' as const, libelle: 'Épaule' }, { valeur: 'coude' as const, libelle: 'Coude' },
@@ -29,7 +31,13 @@ const ZONES = [
   { valeur: 'dos' as const, libelle: 'Dos' },
 ];
 
-export function EcranSeance({ seanceId, onQuitter }: { seanceId: string; onQuitter: (annonce?: string) => void }) {
+/**
+ * Écran de séance. Il reste monté (caché) quand on revient aux onglets : la séance reste en cours,
+ * avec l'exercice affiché et la saisie en cours. Seuls « Terminer » et « Abandonner » la finissent.
+ */
+export function EcranSeance({ seanceId, onQuitter, onRetour }: {
+  seanceId: string; onQuitter: (annonce?: string) => void; onRetour: () => void;
+}) {
   const seance = useLiveQuery(() => db.seances.get(seanceId), [seanceId]);
   const exercices = useLiveQuery(() => db.exercices.toArray(), []);
   const muscles = useLiveQuery(() => db.muscles.toArray(), []);
@@ -41,7 +49,7 @@ export function EcranSeance({ seanceId, onQuitter }: { seanceId: string; onQuitt
   const [index, setIndexBrut] = useState<number | null>(null);
   const [saisie, setSaisie] = useState<Saisie | null>(null);
   const [feuille, setFeuille] = useState<FeuilleOuverte | null>(null);
-  const [flash, setFlash] = useState(0);
+  const defilement = useRef(0);
   const toucher = useRef<{ x: number; y: number } | null>(null);
   const appui = useRef<{ timer: number; long: boolean } | null>(null);
 
@@ -66,7 +74,6 @@ export function EcranSeance({ seanceId, onQuitter }: { seanceId: string; onQuitt
   }, [seanceId]);
 
   const parId = useMemo(() => new Map((exercices ?? []).map((e): [string, Exercice] => [e.id, e])), [exercices]);
-  const finRepos = useCallback(() => setFlash((f) => f + 1), []);
 
   useEffect(() => {
     if (seance?.fin) onQuitter();
@@ -107,7 +114,7 @@ export function EcranSeance({ seanceId, onQuitter }: { seanceId: string; onQuitt
     const suivant = liste[i + 1];
     if (ligne?.supersetAvecSuivant && suivant) { setIndex(i + 1); return; }
     const repos = ligne?.reposSec ?? ex.reposSec;
-    if (repos > 0) await db.meta.put({ cle: CLE_REPOS, valeur: { fin: maintenant.getTime() + repos * 1000, duree: repos } });
+    if (repos > 0) await lancerRepos(repos, maintenant.getTime());
     const precedent = liste[i - 1];
     const lignePrec = precedent ? ligneDe(precedent) : undefined;
     if (lignePrec?.supersetAvecSuivant && precedent.series.filter((s) => !s.echauffement).length < lignePrec.series) setIndex(i - 1);
@@ -162,6 +169,18 @@ export function EcranSeance({ seanceId, onQuitter }: { seanceId: string; onQuitt
     if (!etat.long) setFeuille({ type: 'serie', i: n });
   }
 
+  // Fiche de l'exercice par-dessus la séance : au retour, on revient exactement où on était.
+  function ouvrirFiche() { defilement.current = scrollY; setFeuille({ type: 'modifier' }); scrollTo(0, 0); }
+  function fermerFiche() { setFeuille(null); requestAnimationFrame(() => scrollTo(0, defilement.current)); }
+
+  if (feuille?.type === 'modifier' && ex) {
+    return (
+      <main className="app">
+        <FicheExercice id={ex.id} onFermer={fermerFiche} onSupprime={fermerFiche} />
+      </main>
+    );
+  }
+
   if (feuille?.type === 'creer') {
     return (
       <main className="app">
@@ -180,7 +199,10 @@ export function EcranSeance({ seanceId, onQuitter }: { seanceId: string; onQuitt
 
   return (
     <main className="app seance">
-      {flash > 0 && <div key={flash} className="flash" />}
+      <button className="retour retour-seance" onClick={onRetour} aria-label="Retour aux onglets, la séance reste en cours">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        Onglets
+      </button>
       <div className="seance-entete">
         <div>
           <h1>{seance.nomSeance ?? 'Séance'}{seance.decharge && <span className="badge gris" style={{ marginLeft: 8, verticalAlign: 4 }}>Décharge</span>}</h1>
@@ -203,6 +225,7 @@ export function EcranSeance({ seanceId, onQuitter }: { seanceId: string; onQuitt
             {se.remplaceExerciceId && ` · remplace ${parId.get(se.remplaceExerciceId)?.nom ?? ''}`}</p>
           <div className="actions-exo">
             <button className="puce-action" onClick={() => setFeuille({ type: 'remplacer' })}>Remplacer</button>
+            <button className="puce-action" onClick={ouvrirFiche}>Modifier l'exercice</button>
             <button className="puce-action" onClick={() => setFeuille({ type: 'note' })}>{se.note ? 'Note ✓' : 'Note'}</button>
             <button className={`puce-action ${se.gene ? 'orange' : ''}`} onClick={() => setFeuille({ type: 'gene' })}>
               {se.gene ? `Gêne ${ZONES.find((z) => z.valeur === se.gene!.zone)?.libelle.toLowerCase()} ${se.gene.intensite}/3` : 'Gêne'}
@@ -232,7 +255,7 @@ export function EcranSeance({ seanceId, onQuitter }: { seanceId: string; onQuitt
                   onPointerCancel={() => { if (appui.current) { clearTimeout(appui.current.timer); appui.current = null; } }}
                   onContextMenu={(e) => e.preventDefault()}>
                   <span className="num">{s.echauffement ? 'Échauff.' : `Série ${se.series.slice(0, n + 1).filter((x) => !x.echauffement).length}`}</span>
-                  <b>{texteSerie(s).replace('×', ' kg × ')}</b>
+                  <b>{ex.typeCharge === 'assiste' ? `${texteCharge(s.poids, 'assiste')} × ${texteSerie(s).split('×')[1]}` : texteSerie(s).replace('×', ' kg × ')}</b>
                 </button>
               </Glissable>
             ))}
@@ -244,8 +267,7 @@ export function EcranSeance({ seanceId, onQuitter }: { seanceId: string; onQuitt
           {valeurs && (
             <>
               <p className="prochaine">Série {nbTravail + 1}{prevues && nbTravail >= prevues ? ' · en plus' : prevues ? ` sur ${prevues}` : ''}</p>
-              <ChampGros libelle="Poids" unite="kg" valeur={valeurs.poids} pas={ex.pasCharge}
-                min={ex.typeCharge === 'externe' ? 0 : undefined} onChange={(poids) => setSaisie({ ...valeurs, poids })} />
+              <ChampPoids ex={ex} valeur={valeurs.poids} onChange={(poids) => setSaisie({ ...valeurs, poids })} />
               {ex.unilateral ? (
                 <>
                   <ChampGros libelle="Gauche" entier valeur={valeurs.repsG} pas={1} min={0} onChange={(repsG) => setSaisie({ ...valeurs, repsG })} />
@@ -257,7 +279,6 @@ export function EcranSeance({ seanceId, onQuitter }: { seanceId: string; onQuitt
               <button className="bouton-valider" onClick={valider}>Valider la série</button>
             </>
           )}
-          <BarreRepos onFin={finRepos} />
         </section>
       )}
 
@@ -266,7 +287,8 @@ export function EcranSeance({ seanceId, onQuitter }: { seanceId: string; onQuitt
           <button onClick={() => i > 0 && setIndex(i - 1)} disabled={i === 0} style={{ textAlign: 'left' }}>
             {i > 0 ? `‹ ${parId.get(liste[i - 1].exerciceId)?.nom ?? ''}` : ''}
           </button>
-          <button className="tous" onClick={() => setFeuille({ type: 'tous' })}>Tous les exos</button>
+          {/* La pastille du chrono se place ici, au centre de la barre. */}
+          <span className="place-chrono" aria-hidden="true" />
           <button onClick={() => i < liste.length - 1 && setIndex(i + 1)} disabled={i >= liste.length - 1} style={{ textAlign: 'right' }}>
             {i < liste.length - 1 ? `${parId.get(liste[i + 1].exerciceId)?.nom ?? ''} ›` : ''}
           </button>

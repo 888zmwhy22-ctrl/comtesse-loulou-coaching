@@ -59,7 +59,10 @@ export function ImportProgramme({ onFermer }: { onFermer: (texte?: string, progr
           <p className="secondaire">
             Une ligne par exercice. Colonnes : Programme, Séance, Ordre, Exercice, Muscle principal, Muscles
             secondaires, Muscles tertiaires, Stabilisateurs, Type de charge, Séries, Reps min, Reps max,
-            Poids cible (kg), Repos (s), Superset, Note.
+            Poids cible (kg), Repos (s), Superset, Note, et ID exercice (facultatif).
+          </p>
+          <p className="secondaire petit">
+            Les exercices sont retrouvés par leur ID, puis par leur nom exact, puis par un ancien nom (alias).
           </p>
           <div className="boutons" style={{ marginTop: 14 }}>
             <button className="bouton principal" onClick={() => champ.current?.click()}>Choisir un fichier</button>
@@ -132,7 +135,10 @@ export function ImportProgramme({ onFermer }: { onFermer: (texte?: string, progr
                 <Segments valeur={d.type} options={[{ valeur: 'creer', libelle: 'Créer' }, { valeur: 'existant', libelle: 'Associer' }]}
                   onChange={(t) => (t === 'creer' ? setDecisions({ ...decisions, [r.cle]: { type: 'creer' } }) : setAssocier(r.cle))} />
                 {d.type === 'existant' && (
-                  <button className="lien" onClick={() => setAssocier(r.cle)}>→ {parId.get(d.exerciceId)?.nom} (changer)</button>
+                  <>
+                    <button className="lien" onClick={() => setAssocier(r.cle)}>→ {parId.get(d.exerciceId)?.nom} (changer)</button>
+                    <p className="secondaire petit" style={{ margin: 0 }}>« {r.nom} » deviendra un autre nom de cet exercice : il sera reconnu au prochain import.</p>
+                  </>
                 )}
                 {d.type === 'creer' && !r.ligne.musclePrincipal && (
                   <p className="message erreur">Pas de muscle principal dans le fichier : associe-le, ou complète le fichier.</p>
@@ -172,7 +178,7 @@ export function ImportProgramme({ onFermer }: { onFermer: (texte?: string, progr
       {associer && (
         <ChoixExercice titre="Associer à" exercices={exercices.filter((e) => e.categorie === 'muscu')}
           onFermer={() => setAssocier(null)}
-          onChoisir={(id) => { setDecisions({ ...decisions, [associer]: { type: 'existant', exerciceId: id } }); setAssocier(null); }} />
+          onChoisir={(id) => { setDecisions({ ...decisions, [associer]: { type: 'existant', exerciceId: id, manuel: true } }); setAssocier(null); }} />
       )}
     </>
   );

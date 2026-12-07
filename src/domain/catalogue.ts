@@ -30,7 +30,7 @@ export function normaliser(texte: string): string {
 
 /** Identifiant lisible tiré du nom, unique parmi les identifiants existants. */
 export function genererId(nom: string, existants: Iterable<string>): string {
-  const base = normaliser(nom).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'exercice';
+  const base = slug(nom);
   const pris = new Set(existants);
   if (!pris.has(base)) return base;
   let i = 2;
@@ -38,10 +38,28 @@ export function genererId(nom: string, existants: Iterable<string>): string {
   return `${base}-${i}`;
 }
 
+/** Partie lisible d'un identifiant, tirée du nom. */
+export function slug(nom: string): string {
+  return normaliser(nom).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'exercice';
+}
+
+/**
+ * Identifiant d'un exercice créé dans l'app : le nom, plus un court suffixe aléatoire,
+ * pour ne jamais retomber sur un identifiant que le coach a déjà vu.
+ */
+export function genererIdApp(nom: string, existants: Iterable<string>, hasard: () => number = Math.random): string {
+  const pris = new Set(existants);
+  for (;;) {
+    const suffixe = Array.from({ length: 4 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(hasard() * 31)]).join('');
+    const id = `${slug(nom)}-${suffixe}`;
+    if (!pris.has(id)) return id;
+  }
+}
+
 /** Lit un nombre saisi au clavier français (« 2,5 »). Renvoie NaN si illisible. */
 export function lireNombre(saisie: string): number {
-  const t = saisie.trim().replace(',', '.');
-  if (t === '' || !/^-?\d*\.?\d+$/.test(t)) return NaN;
+  const t = saisie.replace(/\s+/g, '').replace(',', '.').replace(/[−–]/g, '-').replace(/^\+/, '');
+  if (t === '' || !/^-?(\d+\.?\d*|\.\d+)$/.test(t)) return NaN;
   return Number(t);
 }
 
@@ -114,12 +132,12 @@ export function musclePrincipal(ex: Pick<Exercice, 'muscles'>): string | undefin
   return ex.muscles.find((m) => m.niveau === 'principal')?.muscleId;
 }
 
-/** Recherche sans tenir compte des accents ni des majuscules, sur le nom, le matériel et la marque. */
+/** Recherche sans tenir compte des accents ni des majuscules, sur le nom, le matériel, la marque et les alias. */
 export function filtrerExercices(exercices: Exercice[], recherche: string, groupe?: string): Exercice[] {
   const mots = normaliser(recherche).split(' ').filter(Boolean);
   return exercices.filter((ex) => {
     if (groupe && ex.groupe !== groupe) return false;
-    const texte = normaliser(`${ex.nom} ${ex.materiel} ${ex.marque ?? ''}`);
+    const texte = normaliser(`${ex.nom} ${ex.materiel} ${ex.marque ?? ''} ${(ex.alias ?? []).join(' ')}`);
     return mots.every((m) => texte.includes(m));
   });
 }
@@ -219,4 +237,47 @@ export function suggestionsRemplacement(
   return autres.filter((e) => rang(e) < 3)
     .sort((a, b) => rang(a) - rang(b) || a.nom.localeCompare(b.nom, 'fr'))
     .map((e) => e.id);
+}
+
+const MOTS_VIDES = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'a', 'au', 'aux', 'en', 'et', 'avec', 'sur', 'l', 'd']);
+const mots = (nom: string) => new Set(normaliser(nom).replace(/[^a-z0-9]+/g, ' ').split(' ').filter((m) => m && !MOTS_VIDES.has(m)));
+
+/** Distance d'édition (Levenshtein), pour repérer les fautes de frappe. */
+function distance(a: string, b: string): number {
+  let prec = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cour = [i];
+    for (let j = 1; j <= b.length; j++) cour[j] = Math.min(prec[j] + 1, cour[j - 1] + 1, prec[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prec = cour;
+  }
+  return prec[b.length];
+}
+
+/** Deux noms d'exercice proches : l'un contient l'autre, mots en commun, ou simple faute de frappe. */
+export function nomsProches(a: string, b: string): boolean {
+  const na = normaliser(a), nb = normaliser(b);
+  if (!na || !nb) return false;
+  if (na === nb || na.includes(nb) || nb.includes(na)) return true;
+  if (distance(na, nb) <= Math.max(1, Math.floor(Math.min(na.length, nb.length) * 0.2))) return true;
+  const ma = mots(a), mb = mots(b);
+  const communs = [...ma].filter((m) => mb.has(m)).length;
+  return communs > 0 && communs / Math.min(ma.size, mb.size) >= 0.6;
+}
+
+/**
+ * Exercices existants qui ressemblent à celui qu'on crée : même muscle principal et nom proche
+ * (nom ou alias). Sert à éviter les doublons.
+ */
+export function exercicesProches(ex: Pick<Exercice, 'id' | 'nom' | 'muscles'>, catalogue: Exercice[]): Exercice[] {
+  const principal = musclePrincipal(ex);
+  if (!principal || !ex.nom.trim()) return [];
+  return catalogue.filter((e) => e.id !== ex.id && musclePrincipal(e) === principal
+    && [e.nom, ...(e.alias ?? [])].some((n) => nomsProches(ex.nom, n)));
+}
+
+/** Ajoute un alias à une fiche (sans doublon, et jamais son propre nom). */
+export function ajouterAlias(ex: Exercice, alias: string): Exercice {
+  const a = alias.trim();
+  if (!a || normaliser(a) === normaliser(ex.nom) || (ex.alias ?? []).some((x) => normaliser(x) === normaliser(a))) return ex;
+  return { ...ex, alias: [...(ex.alias ?? []), a] };
 }

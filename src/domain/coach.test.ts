@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import seed from '../../seed/catalogue.json';
-import { bilanPret, differencesRegles, feuillesCoach, indexCibles, lireReglesExcel, lireReglesJSON } from './coach';
+import { bilanPret, differencesRegles, feuilleCatalogue, feuillesCoach, indexCibles, lireReglesExcel, lireReglesJSON } from './coach';
 import { REGLES_DEFAUT } from './regles';
 import type { Exercice, Muscle, ReglesCoach, Seance } from './types';
 
@@ -110,6 +110,19 @@ describe('feuillesCoach', () => {
     expect(feuille('Gênes')[1]).toEqual(['2026-11-30', 'Butterfly', 'epaule', 1]);
     const pecs = feuille('Volume').find((l) => l[1] === 'Pecs')!;
     expect(pecs.slice(2, 6)).toEqual([1, 12, 15, 1]);
+  });
+  it('feuille Catalogue : identifiant permanent, muscles, alias, créé dans l’app', () => {
+    const c = feuille('Catalogue');
+    expect(c[0]).toEqual([
+      'ID', 'Nom', 'Groupe', 'Matériel', 'Marque', 'Type de charge', 'Unilatéral', 'Pas de charge',
+      'Muscle principal', 'Secondaires', 'Tertiaires', 'Stabilisateurs', 'Alias', "Créé dans l'app",
+    ]);
+    expect(c).toHaveLength(exercices.length + 1);
+    const butterfly = c.find((l) => l[0] === 'butterfly')!;
+    expect(butterfly[1]).toBe('Butterfly');
+    expect(butterfly[8]).toBe('Pecs milieu');
+    const g = feuilleCatalogue([{ ...exercices[0], id: 'mon-exo-ab12', alias: ['A', 'B'], creeDansApp: true }], muscles);
+    expect(g[1].slice(12)).toEqual(['A, B', 'oui']);
   });
   it('filtre par date de départ', () => {
     const g = feuillesCoach({ seances, exercices, muscles, mesures: [], regles: [], depuis: new Date('2026-12-01T00:00:00Z') });

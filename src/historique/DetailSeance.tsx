@@ -9,6 +9,7 @@ import { texteOrdre, texteSerie, ajouterSerie } from '../domain/seance';
 import type { Seance, SeanceExercice, Serie } from '../domain/types';
 import { seriesDeTravail } from '../domain/volume';
 import { ChampGros } from '../seance/ChampGros';
+import { ChampPoids } from '../seance/ChampPoids';
 import { enregistrerSeance, mettreALaCorbeille } from '../services/historique';
 import { ChoixExercice } from '../ui/ChoixExercice';
 import { Feuille } from '../ui/Feuille';
@@ -215,7 +216,7 @@ export function DetailSeance({ id, onRetour, onSupprimee, onModifierActivite, ed
         <Feuille onFermer={() => setEdition(null)}>
           <h2>{edition.iSerie === null ? 'Nouvelle série' : 'Modifier la série'}</h2>
           <p className="secondaire petit">{exEdition?.nom}</p>
-          <ChampGros libelle="Poids" unite="kg" valeur={edition.serie.poids} pas={exEdition?.pasCharge ?? 1}
+          <ChampPoids ex={exEdition ?? { typeCharge: 'externe', pasCharge: 1 }} valeur={edition.serie.poids}
             onChange={(poids) => setEdition({ ...edition, serie: { ...edition.serie, poids } })} />
           {edition.serie.repsG !== undefined || edition.serie.repsD !== undefined ? (
             <>

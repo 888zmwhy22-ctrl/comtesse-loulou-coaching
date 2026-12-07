@@ -44,6 +44,52 @@ describe('importerProgramme', () => {
     }, true, base);
     expect(await base.exercices.get('curl-araignee')).toBeUndefined();
   });
+
+  it('association manuelle : alias ajouté une seule fois ; association automatique : aucun alias', async () => {
+    await prete();
+    const { lignes } = lireLignesProgramme(feuille, await base.muscles.toArray());
+    const d = {
+      dips: { type: 'existant' as const, exerciceId: 'dips' },
+      'curl araignee': { type: 'existant' as const, exerciceId: 'curl-halteres-assis', manuel: true },
+    };
+    await importerProgramme(lignes, d, true, base);
+    await importerProgramme(lignes, d, true, base);
+    expect((await base.exercices.get('curl-halteres-assis'))?.alias).toEqual(['Curl araignée']);
+    expect((await base.exercices.get('dips'))?.alias).toBeUndefined();
+  });
+
+  it('« créé dans l’app » : retiré seulement si l’exercice est cité par son ID', async () => {
+    await prete();
+    await base.exercices.bulkUpdate([
+      { key: 'dips', changes: { creeDansApp: true } }, { key: 'tractions', changes: { creeDansApp: true } },
+      { key: 'butterfly', changes: { creeDansApp: true } },
+    ]);
+    // Import sans ID : ni les exercices absents, ni ceux cités par leur nom ne perdent la mention.
+    const { lignes } = lireLignesProgramme(feuille, await base.muscles.toArray());
+    await importerProgramme(lignes, {
+      dips: { type: 'existant', exerciceId: 'dips' }, 'curl araignee': { type: 'creer' },
+    }, true, base);
+    expect((await base.exercices.get('dips'))?.creeDansApp).toBe(true);
+    expect((await base.exercices.get('tractions'))?.creeDansApp).toBe(true);
+    expect((await base.exercices.get('curl-araignee'))?.creeDansApp).toBeUndefined();
+
+    // Import qui cite « tractions » par son ID : seule cette fiche perd la mention.
+    const f = [[...COLONNES], ['Grand Loulou', 'Pull', 1, 'Tractions', '', '', '', '', 'Assisté', 3, 6, 12, '', 120, '', '', 'tractions']];
+    const relu = lireLignesProgramme(f, await base.muscles.toArray());
+    await importerProgramme(relu.lignes, { 'id:tractions': { type: 'existant', exerciceId: 'tractions' } }, true, base);
+    expect((await base.exercices.get('tractions'))?.creeDansApp).toBeUndefined();
+    expect((await base.exercices.get('dips'))?.creeDansApp).toBe(true);
+    expect((await base.exercices.get('butterfly'))?.creeDansApp).toBe(true);
+  });
+
+  it('colonne « ID exercice » : rapprochement par identifiant, même sous un autre nom', async () => {
+    await prete();
+    const f = [[...COLONNES], ['Grand Loulou', 'Push', 1, 'Dips aux barres', '', '', '', '', 'Assisté', 3, 8, 12, -20, 120, '', '', 'dips']];
+    const { lignes } = lireLignesProgramme(f, await base.muscles.toArray());
+    await importerProgramme(lignes, { 'id:dips': { type: 'existant', exerciceId: 'dips' } }, true, base);
+    const actif = await versionActive(base);
+    expect(actif?.version.seances[0].exercices[0].exerciceId).toBe('dips');
+  });
 });
 
 describe('versions', () => {

@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import {
-  COEFFICIENTS_DEFAUT, GROUPES, LIBELLES_NIVEAU, apportParSerie, estUtilise, formaterDuree,
+  COEFFICIENTS_DEFAUT, GROUPES, LIBELLES_NIVEAU, apportParSerie, estUtilise, exercicesProches, formaterDuree,
   formaterNombre, lireNombre, niveauSuivant, nouvelExercice, type UsagesExercice,
 } from '../domain/catalogue';
 import type { Exercice } from '../domain/types';
-import { ErreurCatalogue, enregistrerExercice, supprimerExercice, usagesDe } from '../services/catalogue';
+import { ErreurCatalogue, enregistrerExercice, supprimerExercice, usagesDe, validerMuscles } from '../services/catalogue';
 import { Feuille } from '../ui/Feuille';
 import { Compteur, IconeCroix, Interrupteur, Segments } from '../ui/controles';
 import { ChoixMuscle } from './ChoixMuscle';
@@ -50,6 +50,8 @@ export function FicheExercice({ id, onFermer, onSupprime, onCree, categorieDepar
   const [choixMuscle, setChoixMuscle] = useState(false);
   const [suppression, setSuppression] = useState<UsagesExercice | null>(null);
   const [enCours, setEnCours] = useState(false);
+  // Exercice proche ouvert depuis l'avertissement de doublon (le formulaire en cours est gardé).
+  const [voir, setVoir] = useState<string | null>(null);
 
   useEffect(() => {
     if (ex) return;
@@ -62,6 +64,9 @@ export function FicheExercice({ id, onFermer, onSupprime, onCree, categorieDepar
   const materiels = useMemo(() => [...new Set((catalogue ?? []).map((e) => e.materiel))].sort(), [catalogue]);
   const marques = useMemo(() => [...new Set((catalogue ?? []).map((e) => e.marque).filter(Boolean) as string[])].sort(), [catalogue]);
 
+  if (voir) {
+    return <FicheExercice id={voir} onFermer={() => setVoir(null)} onSupprime={() => setVoir(null)} />;
+  }
   if (id && existant === undefined) return null;
   if (id && existant === null) {
     return (
@@ -76,6 +81,7 @@ export function FicheExercice({ id, onFermer, onSupprime, onCree, categorieDepar
   const maj = (partiel: Partial<Exercice>) => { setEx({ ...ex, ...partiel }); setErreurs([]); };
   const nomsMuscles = new Map(muscles.map((m) => [m.id, m.nom]));
   const apport = apportParSerie(ex, muscles, COEFFICIENTS_DEFAUT);
+  const proches = !id && catalogue ? exercicesProches(ex, catalogue) : [];
 
   function ajouterMuscle(muscleId: string) {
     const aDejaPrincipal = ex!.muscles.some((m) => m.niveau === 'principal');
@@ -235,6 +241,35 @@ export function FicheExercice({ id, onFermer, onSupprime, onCree, categorieDepar
         <textarea id="note" className="champ-note" value={ex.note ?? ''} placeholder="Ex. siège 4, dossier 2"
           onChange={(e) => maj({ note: e.target.value })} />
       </div>
+
+      {proches.length > 0 && (
+        <div className="message avertissement">
+          {proches.length === 1 ? 'Un exercice proche existe déjà' : 'Des exercices proches existent déjà'}, avec le même muscle principal :
+          {proches.map((p) => (
+            <button key={p.id} className="lien" style={{ display: 'block', minHeight: 36 }} onClick={() => setVoir(p.id)}>→ {p.nom}</button>
+          ))}
+          Vérifie que ce n'est pas le même avant de le créer.
+        </div>
+      )}
+
+      {id && (
+        <p className="secondaire petit identifiant">
+          Identifiant : <b>{ex.id}</b>{ex.creeDansApp ? ' · créé dans l’app' : ''}
+          {ex.alias?.length ? <><br />Aussi appelé : {ex.alias.join(', ')}</> : null}
+        </p>
+      )}
+      {id && existant?.creeDansApp && (
+        <div className="champ-carte">
+          <p className="secondaire petit" style={{ margin: '2px 0 10px' }}>
+            Exercice créé dans l'app : vérifie ses muscles, puis valide-les. La mention disparaît aussi quand le coach
+            le reprend par son ID dans un programme.
+          </p>
+          <button className="bouton neutre" style={{ width: '100%' }}
+            onClick={async () => { await validerMuscles(ex.id); setEx({ ...ex, creeDansApp: undefined }); }}>
+            Valider les muscles
+          </button>
+        </div>
+      )}
 
       {id && (
         <button className="lien danger" onClick={demanderSuppression} disabled={enCours}>Supprimer l'exercice</button>

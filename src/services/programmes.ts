@@ -1,8 +1,8 @@
 // Programmes : import, versions, programme actif, export.
 import { db as dbParDefaut, type BaseLoulou } from '../db/db';
-import { genererId, normaliser, validerExercice } from '../domain/catalogue';
+import { ajouterAlias, genererId, normaliser, validerExercice } from '../domain/catalogue';
 import {
-  comparerVersions, construireVersion, derniereVersion, exerciceDepuisLigne, lignesExport,
+  cleLigne, comparerVersions, construireVersion, derniereVersion, exerciceDepuisLigne, lignesExport,
   type LigneProgramme,
 } from '../domain/programmes';
 import type { Exercice, Programme, VersionProgramme } from '../domain/types';
@@ -12,7 +12,8 @@ import { dateFichier, nomPropre, partagerFichier } from './partage';
 export const nouvelId = () =>
   (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
 
-export type Decision = { type: 'existant'; exerciceId: string } | { type: 'creer' };
+/** `manuel` : association choisie par l'utilisateur ; le nom importé devient un alias de la fiche. */
+export type Decision = { type: 'existant'; exerciceId: string; manuel?: boolean } | { type: 'creer' };
 
 export async function versionActive(base: BaseLoulou = dbParDefaut) {
   const p = (await base.programmes.toArray()).find((x) => x.actif && !x.archive);
@@ -27,7 +28,9 @@ async function rendreActif(id: string, base: BaseLoulou) {
 
 /**
  * Importe un programme lu dans un fichier Excel : crée les fiches inconnues que l'utilisateur
- * a choisi de créer, crée ou retrouve le programme (par son nom), et ajoute une version datée.
+ * a choisi de créer, enregistre les alias des associations manuelles, crée ou retrouve le
+ * programme (par son nom), et ajoute une version datée. La mention « créé dans l'app »
+ * n'est retirée que pour les exercices cités par leur ID dans le fichier.
  */
 export async function importerProgramme(
   lignes: LigneProgramme[], decisions: Record<string, Decision>, actif: boolean,
@@ -38,11 +41,19 @@ export async function importerProgramme(
     const muscles = await base.muscles.toArray();
     const correspondance: Record<string, string> = {};
     for (const l of lignes) {
-      const cle = normaliser(l.exercice);
+      const cle = cleLigne(l);
       if (correspondance[cle]) continue;
       const d = decisions[cle];
       if (!d) throw new Error(`Aucune décision pour « ${l.exercice} ».`);
-      if (d.type === 'existant') { correspondance[cle] = d.exerciceId; continue; }
+      if (d.type === 'existant') {
+        correspondance[cle] = d.exerciceId;
+        const fiche = catalogue.find((e) => e.id === d.exerciceId);
+        if (d.manuel && fiche) {
+          const avecAlias = ajouterAlias(fiche, l.exercice);
+          if (avecAlias !== fiche) { await base.exercices.put(avecAlias); catalogue[catalogue.indexOf(fiche)] = avecAlias; }
+        }
+        continue;
+      }
       const fiche = exerciceDepuisLigne(l, genererId(l.exercice, catalogue.map((e) => e.id)));
       const erreurs = validerExercice(fiche, catalogue, muscles);
       if (erreurs.length) throw new Error(`« ${l.exercice} » : ${erreurs.join(' ')}`);
@@ -57,6 +68,9 @@ export async function importerProgramme(
     if (!existant) await base.programmes.add(programme);
     const version = construireVersion(lignes, correspondance, nouvelId(), programme.id, new Date().toISOString(), 'import');
     await base.versionsProgramme.add(version);
+    // Le coach connaît un exercice créé dans l'app seulement s'il le cite par son ID.
+    const citesParId = new Set(lignes.map((l) => l.idExercice).filter((x): x is string => !!x));
+    await base.exercices.where('id').anyOf([...citesParId]).modify((e) => { delete e.creeDansApp; });
     const aucunActif = !(await base.programmes.toArray()).some((p) => p.actif && !p.archive);
     if (actif || aucunActif) await rendreActif(programme.id, base);
     return programme.id;

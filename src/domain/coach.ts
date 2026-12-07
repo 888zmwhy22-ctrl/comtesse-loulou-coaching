@@ -160,8 +160,32 @@ const heure = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour:
 const minutes = (s: Seance) => (s.fin ? Math.round((Date.parse(s.fin) - Date.parse(s.debut)) / 60_000) : '');
 const arrondi = (n: number) => Math.round(n * 10) / 10;
 
+const LIBELLE_TYPE_CHARGE: Record<Exercice['typeCharge'], string> = { externe: 'Externe', corps: 'Poids du corps', assiste: 'Assisté' };
+
 /**
- * Classeur « Envoyer au coach » : une ligne par série, plus les feuilles natation, course, mesures,
+ * Feuille « Catalogue » : tous les exercices avec leur identifiant permanent. Le coach reprend
+ * ces identifiants dans la colonne « ID exercice » du programme qu'il renvoie.
+ */
+export function feuilleCatalogue(exercices: Exercice[], muscles: Muscle[]): unknown[][] {
+  const noms = new Map(muscles.map((m) => [m.id, m.nom]));
+  const liste = (ex: Exercice, niveau: Niveau) =>
+    ex.muscles.filter((m) => m.niveau === niveau).map((m) => noms.get(m.muscleId) ?? m.muscleId).join(', ');
+  const lignes: unknown[][] = [[
+    'ID', 'Nom', 'Groupe', 'Matériel', 'Marque', 'Type de charge', 'Unilatéral', 'Pas de charge',
+    'Muscle principal', 'Secondaires', 'Tertiaires', 'Stabilisateurs', 'Alias', "Créé dans l'app",
+  ]];
+  for (const ex of [...exercices].sort((a, b) => a.groupe.localeCompare(b.groupe, 'fr') || a.nom.localeCompare(b.nom, 'fr'))) {
+    lignes.push([
+      ex.id, ex.nom, ex.groupe, ex.materiel, ex.marque ?? '', LIBELLE_TYPE_CHARGE[ex.typeCharge], ex.unilateral ? 'oui' : '',
+      ex.pasCharge, liste(ex, 'principal'), liste(ex, 'secondaire'), liste(ex, 'tertiaire'), liste(ex, 'stabilisateur'),
+      (ex.alias ?? []).join(', '), ex.creeDansApp ? 'oui' : '',
+    ]);
+  }
+  return lignes;
+}
+
+/**
+ * Classeur « Envoyer au coach » : une ligne par série, plus les feuilles catalogue, natation, course, mesures,
  * gênes, séances (avec routines) et volume par semaine face aux cibles en vigueur.
  */
 export function feuillesCoach(params: {
@@ -244,7 +268,8 @@ export function feuillesCoach(params: {
   }
 
   return [
-    { nom: 'Séries', lignes: series }, { nom: 'Séances', lignes: liste }, { nom: 'Volume', lignes: volume },
+    { nom: 'Séries', lignes: series },
+    { nom: 'Catalogue', lignes: feuilleCatalogue(exercices, muscles) }, { nom: 'Séances', lignes: liste }, { nom: 'Volume', lignes: volume },
     { nom: 'Natation', lignes: natation }, { nom: 'Course', lignes: course },
     { nom: 'Mesures', lignes: lesMesures }, { nom: 'Gênes', lignes: genes },
   ];

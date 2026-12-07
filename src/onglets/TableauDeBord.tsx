@@ -54,7 +54,7 @@ export function TableauDeBord({ onDemarrer, enCours, annonce, onFermerAnnonce, o
         <div className="message ok annonce"><span>{annonce}</span><button className="lien" onClick={onFermerAnnonce}>OK</button></div>
       )}
       <button className="bouton-valider" style={{ margin: '0 0 14px' }} onClick={onDemarrer}>
-        {enCours ? `Reprendre · ${enCours.nomSeance ?? 'séance'}` : 'Démarrer une séance'}
+        {enCours ? 'Reprendre la séance en cours' : 'Démarrer une séance'}
       </button>
     </>
   );

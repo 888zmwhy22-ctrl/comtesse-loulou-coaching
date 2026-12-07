@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { derniereVersion } from '../domain/programmes';
+import { dureeMinutes, texteDuree } from '../domain/seance';
 import { derniereFois, faitesCetteSemaine, seanceSuggeree } from '../domain/seance';
+import type { Seance } from '../domain/types';
 import { totalSeries } from '../programmes/format';
 import { cleDecharge, demarrerSeance, marquerSemaineDecharge } from '../services/seance';
 import { Feuille } from '../ui/Feuille';
@@ -13,8 +15,10 @@ export type AutreActivite = 'natation' | 'course' | 'echauffement' | 'mobilite' 
 const texteJours = (j: number | undefined) =>
   j === undefined ? 'jamais faite' : j === 0 ? "faite aujourd'hui" : j === 1 ? 'faite hier' : `pas faite depuis ${j} jours`;
 
-export function Demarrer({ onRetour, onSeance, onAutre }: {
-  onRetour: () => void; onSeance: () => void; onAutre: (a: AutreActivite) => void;
+export function Demarrer({ enCours, onRetour, onSeance, onReprendre, onAutre }: {
+  /** Séance de muscu en cours : on propose de la reprendre au lieu d'en ouvrir une nouvelle. */
+  enCours?: Seance;
+  onRetour: () => void; onSeance: () => void; onReprendre: (id: string) => void; onAutre: (a: AutreActivite) => void;
 }) {
   const donnees = useLiveQuery(async () => ({
     programmes: (await db.programmes.toArray()).filter((p) => !p.archive),
@@ -41,7 +45,16 @@ export function Demarrer({ onRetour, onSeance, onAutre }: {
     <>
       <EnTete titre="On fait quoi ?" onRetour={onRetour} retourLibelle="Retour" />
 
-      {programme && version ? (
+      {enCours && (
+        <section className="carte carte-en-cours">
+          <p className="secondaire petit">Séance en cours · commencée il y a {texteDuree(dureeMinutes(enCours))}</p>
+          <h2 style={{ fontSize: 19, margin: '2px 0 12px' }}>{enCours.nomSeance ?? 'Séance'}</h2>
+          <button className="bouton principal" style={{ width: '100%' }} onClick={() => onReprendre(enCours.id)}>Reprendre la séance en cours</button>
+          <p className="secondaire petit" style={{ marginTop: 8 }}>Pour en commencer une autre, termine ou abandonne d'abord celle-ci.</p>
+        </section>
+      )}
+
+      {enCours ? null : programme && version ? (
         <section className="carte">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
@@ -71,7 +84,7 @@ export function Demarrer({ onRetour, onSeance, onAutre }: {
 
       <h2 className="titre-section">Autre séance</h2>
       <div className="grille-boutons" style={{ marginTop: 0 }}>
-        <button className="bouton secondaire" onClick={() => lancer()}>Séance libre</button>
+        {!enCours && <button className="bouton secondaire" onClick={() => lancer()}>Séance libre</button>}
         <button className="bouton neutre fond-blanc" onClick={() => onAutre('natation')}>Natation</button>
         <button className="bouton neutre fond-blanc" onClick={() => onAutre('course')}>Course</button>
         <button className="bouton neutre fond-blanc" onClick={() => onAutre('echauffement')}>Échauffement</button>

@@ -11,6 +11,7 @@ export interface Muscle {
 }
 
 export interface Exercice {
+  /** Identifiant unique et permanent : ne change jamais, même si l'exercice est renommé. */
   id: string;
   nom: string;
   groupe: string;
@@ -25,6 +26,10 @@ export interface Exercice {
   reposSec: number;
   muscles: { muscleId: MuscleId; niveau: Niveau }[];
   note?: string;
+  /** Autres noms sous lesquels l'exercice a été importé (association manuelle). */
+  alias?: string[];
+  /** Créé à la main dans l'app : retiré quand un programme importé le cite par son ID, ou par « Valider les muscles ». */
+  creeDansApp?: boolean;
   archive: boolean;
   categorie: 'muscu' | 'echauffement' | 'mobilite' | 'etirement';
   dureeSec?: number;

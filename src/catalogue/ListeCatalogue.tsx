@@ -93,6 +93,7 @@ export function ListeCatalogue({ onRetour, onOuvrir, onNouveau, annonce, onAnnul
                             {ex.typeCharge === 'corps' && <span className="etiquette">Poids du corps</span>}
                             {ex.typeCharge === 'assiste' && <span className="etiquette">Assisté</span>}
                             {ex.unilateral && <span className="etiquette bleue">G / D</span>}
+                            {ex.creeDansApp && <span className="etiquette">Créé dans l'app</span>}
                             {ex.categorie !== 'muscu' && <span className="etiquette">{ex.categorie}</span>}
                           </span>
                         </p>
