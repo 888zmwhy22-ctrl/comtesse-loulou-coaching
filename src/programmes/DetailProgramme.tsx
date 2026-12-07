@@ -10,7 +10,7 @@ import { SOURCE, dateCourte, resumeLigne, totalSeries } from './format';
 
 export function DetailProgramme({ programmeId, onRetour, onModifier, onOuvrirProgramme, onSupprime }: {
   programmeId: string; onRetour: () => void; onModifier: () => void; onOuvrirProgramme: (id: string) => void;
-  onSupprime: (texte: string) => void;
+  onSupprime: (texte: string, choisirAutre: boolean) => void;
 }) {
   const donnees = useLiveQuery(async () => {
     const programme = await db.programmes.get(programmeId);

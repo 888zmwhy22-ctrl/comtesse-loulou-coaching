@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  nomProgrammeDeSeance, programmeDeSeance, resumeProgramme, seancesAFiger, seancesDuProgramme, trierProgrammes,
+  choisirApresSuppression, nomProgrammeDeSeance, programmeDeSeance, resumeProgramme, seancesAFiger, seancesDuProgramme, trierProgrammes,
 } from './programmes';
 import { creerSeance } from './seance';
 import { cyclesTousProgrammes } from './tableau';
@@ -70,5 +70,18 @@ describe('Mes programmes', () => {
     expect(resumeProgramme({ id: 'c', nom: 'Vide', actif: false, archive: false }, versions)).toEqual({ seances: 0, date: undefined });
     const ordre = trierProgrammes([...programmes, { id: 'z', nom: 'Ancien', actif: false, archive: true }, { id: 'c', nom: 'Autre', actif: false, archive: false }]);
     expect(ordre.map((p) => p.id)).toEqual(['b', 'c', 'a', 'z']);
+  });
+});
+
+describe('après la suppression d’un programme', () => {
+  const actif = programmes[1];
+  it('propose de choisir un nouveau programme actif s’il en reste', () => {
+    expect(choisirApresSuppression(actif, [programmes[0]])).toBe(true);
+    expect(choisirApresSuppression(actif, [{ id: 'z', nom: 'Ancien', actif: false, archive: true }])).toBe(true);
+  });
+  it('ne propose rien s’il n’en reste aucun, ou si le programme supprimé n’était pas actif', () => {
+    expect(choisirApresSuppression(actif, [])).toBe(false);
+    expect(choisirApresSuppression(actif, [actif])).toBe(false);
+    expect(choisirApresSuppression(programmes[0], [actif])).toBe(false);
   });
 });

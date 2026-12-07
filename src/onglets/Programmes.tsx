@@ -40,6 +40,11 @@ export function Programmes() {
   const [changer, setChanger] = useState(false);
   const [actionsDe, setActionsDe] = useState<Programme | null>(null);
   const [aSupprimer, setASupprimer] = useState<Programme | null>(null);
+  /** Après une suppression : message annulable, et liste « Changer » ouverte si c'était l'actif et qu'il en reste. */
+  const apresSuppression = (texte: string, choisir: boolean) => {
+    setAnnonce({ texte, annulable: true });
+    if (choisir) setChanger(true);
+  };
   const donnees = useLiveQuery(async () => {
     const exercices = await db.exercices.toArray();
     const programmes = await db.programmes.toArray();
@@ -73,7 +78,7 @@ export function Programmes() {
     return <DetailProgramme key={ecran.id} programmeId={ecran.id} onRetour={retour}
       onModifier={() => ouvrir({ type: 'editeur', id: ecran.id })}
       onOuvrirProgramme={(id) => ouvrir({ type: 'programme', id })}
-      onSupprime={(texte) => { setAnnonce({ texte, annulable: true }); retour(); }} />;
+      onSupprime={(texte, choisir) => { apresSuppression(texte, choisir); retour(); }} />;
   }
   if (ecran?.type === 'editeur') {
     return <EditeurProgramme programmeId={ecran.id} onFermer={(texte) => { if (texte) setAnnonce({ texte }); retour(); }} />;
@@ -238,7 +243,7 @@ export function Programmes() {
 
       {aSupprimer && (
         <ConfirmerSuppression programme={aSupprimer} onFermer={() => setASupprimer(null)}
-          onSupprime={(texte) => { setASupprimer(null); setAnnonce({ texte, annulable: true }); }} />
+          onSupprime={(texte, choisir) => { setASupprimer(null); apresSuppression(texte, choisir); }} />
       )}
 
       {nouveau !== null && (

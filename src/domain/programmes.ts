@@ -389,3 +389,7 @@ export function trierProgrammes(programmes: Programme[]): Programme[] {
   return [...programmes].sort((a, b) => Number(b.actif) - Number(a.actif) || Number(a.archive) - Number(b.archive)
     || a.nom.localeCompare(b.nom, 'fr'));
 }
+
+/** Après la suppression du programme actif : s'il en reste d'autres, on propose aussitôt d'en choisir un. */
+export const choisirApresSuppression = (supprime: Programme, restants: Programme[]): boolean =>
+  supprime.actif && restants.some((p) => p.id !== supprime.id);
