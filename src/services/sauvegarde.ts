@@ -1,4 +1,5 @@
 // Sauvegarde et restauration : lien entre les règles pures et la base locale.
+import { partagerFichier, type IssuePartage } from './partage';
 import { CLE_DERNIERE_SAUVEGARDE, db as dbParDefaut, type BaseLoulou } from '../db/db';
 import {
   NOMS_TABLES, construireSauvegarde, donneesVides, nomFichierSauvegarde,
@@ -76,7 +77,7 @@ export async function revenirAuDernierInstantane(base: BaseLoulou = dbParDefaut)
   return true;
 }
 
-export type IssueExport = 'partage' | 'telechargement' | 'annule';
+export type IssueExport = IssuePartage;
 
 /**
  * Exporte toutes les données en un fichier JSON : menu de partage iOS si possible,
@@ -85,29 +86,9 @@ export type IssueExport = 'partage' | 'telechargement' | 'annule';
 export async function exporterSauvegarde(): Promise<IssueExport> {
   const maintenant = new Date();
   const sauvegarde = construireSauvegarde(await lireToutesLesDonnees(), maintenant);
-  const nom = nomFichierSauvegarde(maintenant);
   const contenu = JSON.stringify(sauvegarde, null, 1);
-  const fichier = new File([contenu], nom, { type: 'application/json' });
-
-  if (navigator.canShare?.({ files: [fichier] })) {
-    try {
-      await navigator.share({ files: [fichier], title: 'Sauvegarde Comtesse Loulou' });
-      await noterSauvegarde(sauvegarde.exporteLe);
-      return 'partage';
-    } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return 'annule';
-      // Partage refusé par le navigateur : on passe au téléchargement.
-    }
-  }
-
-  const url = URL.createObjectURL(fichier);
-  const lien = document.createElement('a');
-  lien.href = url;
-  lien.download = nom;
-  document.body.appendChild(lien);
-  lien.click();
-  lien.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  await noterSauvegarde(sauvegarde.exporteLe);
-  return 'telechargement';
+  const fichier = new File([contenu], nomFichierSauvegarde(maintenant), { type: 'application/json' });
+  const issue = await partagerFichier(fichier, 'Sauvegarde Comtesse Loulou');
+  if (issue !== 'annule') await noterSauvegarde(sauvegarde.exporteLe);
+  return issue;
 }
