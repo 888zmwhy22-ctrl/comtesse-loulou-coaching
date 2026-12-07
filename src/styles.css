@@ -431,3 +431,26 @@ button { font: inherit; color: inherit; }
 .liste-diff { margin: 8px 0; padding-left: 18px; line-height: 1.6; }
 .format-coach summary { font-weight: 700; cursor: pointer; min-height: 32px; }
 .format-coach p { font-size: 13px; color: var(--texte-2); line-height: 1.45; word-break: break-word; }
+
+/* Gestes */
+.glissable { position: relative; overflow: hidden; touch-action: pan-y; }
+.contenu-glisse { position: relative; background: var(--carte); }
+.fond-glisse { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 18px; font-size: 14px; font-weight: 800; color: #fff; }
+.fond-glisse.a-droite { justify-content: flex-end; }
+.fond-glisse.vert { background: var(--vert); }
+.fond-glisse.bleu { background: var(--accent); }
+.fond-glisse.orange { background: var(--orange); }
+.fond-glisse span { opacity: 0.6; transition: opacity .15s, transform .15s; }
+.fond-glisse.pret span { opacity: 1; transform: scale(1.08); }
+
+/* Animations douces */
+.app > :not(.flash) { animation: apparition 0.18s ease; }
+.annonce { animation: montee 0.25s ease; }
+.ligne-serie { animation: apparition 0.25s ease; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+.astuce { text-align: center; margin: 6px 0 0; font-size: 12px; }
+.liste .glissable { margin: 0 -16px; }
+.liste .glissable .ligne-lien { padding: 11px 16px; }
+.liste .glissable:not(:last-child) .ligne-lien { border-bottom: 1px solid #f0f1f5; }

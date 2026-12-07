@@ -17,8 +17,8 @@ import { ZONES_GENE, dateLongue, depuisChampDate, heure, versChampDate } from '.
 
 type Edition = { iEx: number; iSerie: number | null; serie: Serie };
 
-export function DetailSeance({ id, onRetour, onSupprimee, onModifierActivite }: {
-  id: string; onRetour: () => void; onSupprimee: (texte: string) => void;
+export function DetailSeance({ id, onRetour, onSupprimee, onModifierActivite, editer }: {
+  id: string; onRetour: () => void; onSupprimee: (texte: string) => void; editer?: boolean;
   onModifierActivite: (s: Seance) => void;
 }) {
   const seance = useLiveQuery(() => db.seances.get(id), [id]);
@@ -27,6 +27,7 @@ export function DetailSeance({ id, onRetour, onSupprimee, onModifierActivite }: 
   const [edition, setEdition] = useState<Edition | null>(null);
   const [ajout, setAjout] = useState(false);
   const [confirmer, setConfirmer] = useState(false);
+  const [editionDemandee, setEditionDemandee] = useState(!!editer);
 
   if (seance === undefined || !exercices) return null;
   if (!seance) {
@@ -36,6 +37,11 @@ export function DetailSeance({ id, onRetour, onSupprimee, onModifierActivite }: 
         <section className="carte vide"><p className="secondaire">Cette séance n'existe plus.</p></section>
       </>
     );
+  }
+  if (editionDemandee && !brouillon && (estMuscu(seance) || seance.type === 'routine')) {
+    setEditionDemandee(false);
+    setBrouillon(structuredClone(seance));
+    return null;
   }
   const parId = new Map(exercices.map((e) => [e.id, e]));
   const s = brouillon ?? seance;

@@ -11,11 +11,13 @@ import { FormActivite } from '../historique/FormActivite';
 import { Mesures } from '../historique/Mesures';
 import { dateListe } from '../historique/format';
 import { Feuille } from '../ui/Feuille';
+import { Glissable } from '../ui/Glissable';
+import { mettreALaCorbeille, sortirDeLaCorbeille } from '../services/historique';
 import { BoutonRond, IconeChevron, IconePlus, Segments } from '../ui/controles';
 import { usePile } from '../ui/pile';
 
 type EcranHistorique =
-  | { type: 'seance'; id: string } | { type: 'activite'; activite: 'natation' | 'course'; id?: string }
+  | { type: 'seance'; id: string; editer?: boolean } | { type: 'activite'; activite: 'natation' | 'course'; id?: string }
   | { type: 'mesures' } | { type: 'corbeille' };
 
 const FILTRES: { valeur: FiltreHistorique; libelle: string }[] = [
@@ -28,6 +30,7 @@ export function Historique() {
   const [filtre, setFiltre] = useState<FiltreHistorique>('tout');
   const [ajout, setAjout] = useState(false);
   const [annonce, setAnnonce] = useState<string | null>(null);
+  const [supprimee, setSupprimee] = useState<string | null>(null);
   const donnees = useLiveQuery(async () => ({
     seances: await db.seances.toArray(),
     mesures: await db.mesures.toArray(),
@@ -40,7 +43,7 @@ export function Historique() {
   const fermer = (texte?: string) => { if (texte) setAnnonce(texte); retour(); };
 
   if (ecran?.type === 'seance') {
-    return <DetailSeance key={ecran.id} id={ecran.id} onRetour={retour} onSupprimee={fermer}
+    return <DetailSeance key={ecran.id} id={ecran.id} editer={ecran.editer} onRetour={retour} onSupprimee={fermer}
       onModifierActivite={(s) => ouvrir({ type: 'activite', activite: s.type as 'natation' | 'course', id: s.id })} />;
   }
   if (ecran?.type === 'activite') {
@@ -64,6 +67,10 @@ export function Historique() {
         <h1 className="titre-page">Historique</h1>
       </div>
 
+      {supprimee && (
+        <div className="message ok annonce"><span>Séance supprimée.</span>
+          <button className="lien" onClick={async () => { await sortirDeLaCorbeille(supprimee); setSupprimee(null); }}>Annuler</button></div>
+      )}
       {annonce && <div className="message ok annonce"><span>{annonce}</span><button className="lien" onClick={() => setAnnonce(null)}>OK</button></div>}
 
       <section className="carte">
@@ -95,7 +102,11 @@ export function Historique() {
             {g.seances.map((s) => {
               const [jourSemaine, jour] = dateListe(s.debut).split(' ');
               return (
-                <button key={s.id} className="ligne-lien ligne-histo" onClick={() => ouvrir({ type: 'seance', id: s.id })}>
+                <Glissable key={s.id}
+                  droite={{ libelle: 'Modifier', ton: 'bleu', action: () => (s.type === 'natation' || s.type === 'course'
+                    ? ouvrir({ type: 'activite', activite: s.type, id: s.id }) : ouvrir({ type: 'seance', id: s.id, editer: true })) }}
+                  gauche={{ libelle: 'Supprimer', ton: 'orange', action: async () => { await mettreALaCorbeille(s.id); setAnnonce(null); setSupprimee(s.id); } }}>
+                <button className="ligne-lien ligne-histo" onClick={() => ouvrir({ type: 'seance', id: s.id })}>
                   <span className="date">{jourSemaine}<b>{jour}</b></span>
                   <span className="corps">
                     <p className="titre"><span className={`pastille-type ${s.type}`} />{titreSeance(s)}
@@ -106,6 +117,7 @@ export function Historique() {
                   </span>
                   <IconeChevron />
                 </button>
+                </Glissable>
               );
             })}
           </div>

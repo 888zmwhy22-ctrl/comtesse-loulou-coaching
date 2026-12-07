@@ -13,6 +13,7 @@ import { debloquerSon, garderEcranAllume, sonValidation } from '../services/appa
 import { CLE_POSITION, CLE_REPOS } from '../services/seance';
 import { ChoixExercice } from '../ui/ChoixExercice';
 import { Feuille } from '../ui/Feuille';
+import { Glissable } from '../ui/Glissable';
 import { Compteur, IconeCroix, Segments } from '../ui/controles';
 import { BarreRepos } from './BarreRepos';
 import { ChampGros } from './ChampGros';
@@ -221,14 +222,23 @@ export function EcranSeance({ seanceId, onQuitter }: { seanceId: string; onQuitt
 
           <div style={{ marginTop: 10 }}>
             {se.series.map((s, n) => (
-              <button key={n} className={`ligne-serie ${s.echauffement ? 'echauff' : ''}`}
-                onPointerDown={() => appuiDebut(n)} onPointerUp={() => appuiFin(n)}
-                onPointerLeave={() => { if (appui.current) { clearTimeout(appui.current.timer); appui.current = null; } }}
-                onContextMenu={(e) => e.preventDefault()}>
-                <span className="num">{s.echauffement ? 'Échauff.' : `Série ${se.series.slice(0, n + 1).filter((x) => !x.echauffement).length}`}</span>
-                <b>{texteSerie(s).replace('×', ' kg × ')}</b>
-              </button>
+              <Glissable key={`${n}-${s.ts}`}
+                onDebut={() => { if (appui.current) { clearTimeout(appui.current.timer); appui.current = null; } }}
+                droite={{ libelle: 'Dupliquer', ton: 'vert', action: () => void modifierSerie(n, 'dupliquer') }}
+                gauche={{ libelle: 'Supprimer', ton: 'orange', action: () => void modifierSerie(n, 'supprimer') }}>
+                <button className={`ligne-serie ${s.echauffement ? 'echauff' : ''}`}
+                  onPointerDown={() => appuiDebut(n)} onPointerUp={() => appuiFin(n)}
+                  onPointerLeave={() => { if (appui.current) { clearTimeout(appui.current.timer); appui.current = null; } }}
+                  onPointerCancel={() => { if (appui.current) { clearTimeout(appui.current.timer); appui.current = null; } }}
+                  onContextMenu={(e) => e.preventDefault()}>
+                  <span className="num">{s.echauffement ? 'Échauff.' : `Série ${se.series.slice(0, n + 1).filter((x) => !x.echauffement).length}`}</span>
+                  <b>{texteSerie(s).replace('×', ' kg × ')}</b>
+                </button>
+              </Glissable>
             ))}
+            {se.series.length > 0 && se.series.length < 3 && (
+              <p className="secondaire petit astuce">Glisse une série à droite pour la dupliquer, à gauche pour la supprimer · appui long : échauffement</p>
+            )}
           </div>
 
           {valeurs && (
