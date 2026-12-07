@@ -58,8 +58,8 @@ export async function dernierInstantane(base: BaseLoulou = dbParDefaut) {
   return base.instantanes.orderBy('id').last();
 }
 
-/** Revient à l'état d'avant la dernière restauration. */
-export async function annulerDerniereRestauration(base: BaseLoulou = dbParDefaut) {
+/** Revient à l'état de la dernière copie automatique (avant restauration ou suppression). */
+export async function revenirAuDernierInstantane(base: BaseLoulou = dbParDefaut) {
   const instantane = await dernierInstantane(base);
   if (!instantane) return false;
   const tables = NOMS_TABLES.map((n) => base.table(n));

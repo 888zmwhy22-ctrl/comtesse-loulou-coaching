@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { BaseLoulou, CLE_DERNIERE_SAUVEGARDE } from '../db/db';
 import { construireSauvegarde, donneesVides, lireSauvegarde } from '../domain/sauvegarde';
 import {
-  annulerDerniereRestauration, lireToutesLesDonnees, prendreInstantane, restaurer,
+  revenirAuDernierInstantane, lireToutesLesDonnees, prendreInstantane, restaurer,
 } from './sauvegarde';
 
 let n = 0;
@@ -47,7 +47,7 @@ describe('restauration', () => {
     expect(await base.seances.count()).toBe(0);
     expect(await base.instantanes.count()).toBe(1);
 
-    expect(await annulerDerniereRestauration(base)).toBe(true);
+    expect(await revenirAuDernierInstantane(base)).toBe(true);
     expect(await base.seances.count()).toBe(1);
     expect(await base.programmes.count()).toBe(0);
     expect(await base.instantanes.count()).toBe(0);
@@ -56,12 +56,12 @@ describe('restauration', () => {
   it('remet aussi la date de dernière sauvegarde d’avant', async () => {
     nouvelleBase();
     await restaurer(construireSauvegarde(donneesA(), new Date('2026-11-20T10:00:00Z')), base);
-    await annulerDerniereRestauration(base);
+    await revenirAuDernierInstantane(base);
     expect(await base.meta.get(CLE_DERNIERE_SAUVEGARDE)).toBeUndefined();
 
     await base.meta.put({ cle: CLE_DERNIERE_SAUVEGARDE, valeur: '2026-12-01T10:00:00.000Z' });
     await restaurer(construireSauvegarde(donneesA(), new Date('2026-11-20T10:00:00Z')), base);
-    await annulerDerniereRestauration(base);
+    await revenirAuDernierInstantane(base);
     expect((await base.meta.get(CLE_DERNIERE_SAUVEGARDE))?.valeur).toBe('2026-12-01T10:00:00.000Z');
   });
 

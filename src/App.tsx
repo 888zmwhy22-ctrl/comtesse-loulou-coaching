@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { TableauDeBord } from './onglets/TableauDeBord';
 import { OngletVide } from './onglets/OngletVide';
+import { Programmes } from './onglets/Programmes';
 import { IconeHistorique, IconeProgrammes, IconeProgression, IconeTableau } from './ui/icones';
 
 type Onglet = 'tableau' | 'progression' | 'historique' | 'programmes';
@@ -27,10 +28,7 @@ export function App() {
           <OngletVide titre="Historique" icone={<IconeHistorique />}
             texte="Tes séances, nages, courses et mesures apparaîtront ici." />
         )}
-        {onglet === 'programmes' && (
-          <OngletVide titre="Programmes" icone={<IconeProgrammes />}
-            texte="Les programmes et le catalogue d'exercices arrivent aux prochaines étapes." />
-        )}
+        {onglet === 'programmes' && <Programmes />}
       </main>
       <nav className="onglets" aria-label="Onglets">
         <div className="onglets-inner">

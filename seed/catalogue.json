@@ -1,0 +1,1235 @@
+{
+ "version": 1,
+ "note": "Valeurs de départ. pasCharge et reposSec à vérifier en salle. Pas d'archive : seuls les exercices de cette liste existent.",
+ "muscles": [
+  {
+   "id": "pecs-haut",
+   "nom": "Pecs haut",
+   "groupeCible": "pecs",
+   "suiviSansCible": false
+  },
+  {
+   "id": "pecs-milieu",
+   "nom": "Pecs milieu",
+   "groupeCible": "pecs",
+   "suiviSansCible": false
+  },
+  {
+   "id": "pecs-bas",
+   "nom": "Pecs bas",
+   "groupeCible": "pecs",
+   "suiviSansCible": false
+  },
+  {
+   "id": "epaules-laterales",
+   "nom": "Épaules latérales",
+   "groupeCible": "epaules-laterales",
+   "suiviSansCible": false
+  },
+  {
+   "id": "epaules-arriere",
+   "nom": "Épaules arrière",
+   "groupeCible": "epaules-arriere",
+   "suiviSansCible": false
+  },
+  {
+   "id": "triceps",
+   "nom": "Triceps",
+   "groupeCible": "triceps",
+   "suiviSansCible": false
+  },
+  {
+   "id": "dorsaux",
+   "nom": "Dorsaux",
+   "groupeCible": "dorsaux",
+   "suiviSansCible": false
+  },
+  {
+   "id": "haut-du-dos",
+   "nom": "Haut du dos et trapèzes",
+   "groupeCible": "haut-du-dos",
+   "suiviSansCible": false
+  },
+  {
+   "id": "biceps",
+   "nom": "Biceps",
+   "groupeCible": "biceps",
+   "suiviSansCible": false
+  },
+  {
+   "id": "abdos",
+   "nom": "Abdos",
+   "groupeCible": "abdos",
+   "suiviSansCible": false
+  },
+  {
+   "id": "quadriceps",
+   "nom": "Quadriceps",
+   "groupeCible": "quadriceps",
+   "suiviSansCible": false
+  },
+  {
+   "id": "ischios",
+   "nom": "Ischios",
+   "groupeCible": "ischios",
+   "suiviSansCible": false
+  },
+  {
+   "id": "fessiers",
+   "nom": "Fessiers",
+   "groupeCible": "fessiers",
+   "suiviSansCible": false
+  },
+  {
+   "id": "mollets",
+   "nom": "Mollets",
+   "groupeCible": "mollets",
+   "suiviSansCible": false
+  },
+  {
+   "id": "epaules-avant",
+   "nom": "Épaules avant",
+   "groupeCible": null,
+   "suiviSansCible": true
+  },
+  {
+   "id": "brachial-avant-bras",
+   "nom": "Brachial et avant-bras",
+   "groupeCible": null,
+   "suiviSansCible": true
+  },
+  {
+   "id": "obliques",
+   "nom": "Obliques",
+   "groupeCible": null,
+   "suiviSansCible": true
+  },
+  {
+   "id": "lombaires",
+   "nom": "Lombaires",
+   "groupeCible": null,
+   "suiviSansCible": true
+  },
+  {
+   "id": "flechisseurs-hanche",
+   "nom": "Fléchisseurs de hanche",
+   "groupeCible": null,
+   "suiviSansCible": true
+  },
+  {
+   "id": "moyen-fessier",
+   "nom": "Moyen fessier (abducteurs)",
+   "groupeCible": null,
+   "suiviSansCible": true
+  },
+  {
+   "id": "adducteurs",
+   "nom": "Adducteurs",
+   "groupeCible": null,
+   "suiviSansCible": true
+  },
+  {
+   "id": "coiffe",
+   "nom": "Coiffe des rotateurs",
+   "groupeCible": null,
+   "suiviSansCible": true
+  }
+ ],
+ "reglesCoachDefaut": {
+  "cibles": {
+   "pecs": [
+    12,
+    15
+   ],
+   "epaules-laterales": [
+    12,
+    15
+   ],
+   "epaules-arriere": [
+    12,
+    15
+   ],
+   "triceps": [
+    12,
+    15
+   ],
+   "dorsaux": [
+    12,
+    15
+   ],
+   "haut-du-dos": [
+    12,
+    15
+   ],
+   "biceps": [
+    12,
+    15
+   ],
+   "abdos": [
+    12,
+    15
+   ],
+   "quadriceps": [
+    12,
+    15
+   ],
+   "ischios": [
+    12,
+    15
+   ],
+   "fessiers": [
+    12,
+    15
+   ],
+   "mollets": [
+    12,
+    15
+   ]
+  },
+  "frequenceMin": 2,
+  "coefficients": {
+   "principal": 1,
+   "secondaire": 0.5,
+   "tertiaire": 0.25,
+   "stabilisateur": 0
+  },
+  "seuilStagnation": 3
+ },
+ "exercices": [
+  {
+   "id": "enroule-de-jambes-banc-incline",
+   "nom": "Enroulé de jambes (banc incliné)",
+   "groupe": "Abdos",
+   "materiel": "Banc",
+   "typeCharge": "corps",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 1,
+   "repsMin": 15,
+   "repsMax": 20,
+   "reposSec": 60,
+   "muscles": [
+    {
+     "muscleId": "abdos",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "flechisseurs-hanche",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "obliques",
+     "niveau": "tertiaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "crunch-poulie-haute",
+   "nom": "Crunch poulie haute",
+   "groupe": "Abdos",
+   "materiel": "Poulie",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 3.5,
+   "repsMin": 15,
+   "repsMax": 20,
+   "reposSec": 60,
+   "muscles": [
+    {
+     "muscleId": "abdos",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "obliques",
+     "niveau": "tertiaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "pallof-press",
+   "nom": "Pallof press",
+   "groupe": "Abdos",
+   "materiel": "Poulie",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 3.5,
+   "repsMin": 10,
+   "repsMax": 15,
+   "reposSec": 60,
+   "muscles": [
+    {
+     "muscleId": "obliques",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "abdos",
+     "niveau": "tertiaire"
+    },
+    {
+     "muscleId": "fessiers",
+     "niveau": "stabilisateur"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "v-squat",
+   "nom": "V-Squat",
+   "groupe": "Jambes",
+   "materiel": "Machine à disques",
+   "marque": "Hammer",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 2.5,
+   "repsMin": 8,
+   "repsMax": 12,
+   "reposSec": 180,
+   "muscles": [
+    {
+     "muscleId": "quadriceps",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "fessiers",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "adducteurs",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "lombaires",
+     "niveau": "stabilisateur"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "squat",
+   "nom": "Squat",
+   "groupe": "Jambes",
+   "materiel": "Barre",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 2.5,
+   "repsMin": 6,
+   "repsMax": 10,
+   "reposSec": 180,
+   "muscles": [
+    {
+     "muscleId": "quadriceps",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "fessiers",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "adducteurs",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "lombaires",
+     "niveau": "stabilisateur"
+    },
+    {
+     "muscleId": "abdos",
+     "niveau": "stabilisateur"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "hip-thrust",
+   "nom": "Hip thrust",
+   "groupe": "Jambes",
+   "materiel": "Machine à disques",
+   "marque": "Hammer",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 2.5,
+   "repsMin": 8,
+   "repsMax": 12,
+   "reposSec": 150,
+   "muscles": [
+    {
+     "muscleId": "fessiers",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "ischios",
+     "niveau": "tertiaire"
+    },
+    {
+     "muscleId": "adducteurs",
+     "niveau": "tertiaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "leg-extension",
+   "nom": "Leg extension",
+   "groupe": "Jambes",
+   "materiel": "Machine",
+   "marque": "Hammer",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 2.5,
+   "repsMin": 10,
+   "repsMax": 15,
+   "reposSec": 90,
+   "muscles": [
+    {
+     "muscleId": "quadriceps",
+     "niveau": "principal"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "leg-curl-couche",
+   "nom": "Leg curl couché",
+   "groupe": "Jambes",
+   "materiel": "Machine",
+   "marque": "Life Fitness",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 5,
+   "repsMin": 10,
+   "repsMax": 15,
+   "reposSec": 90,
+   "muscles": [
+    {
+     "muscleId": "ischios",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "mollets",
+     "niveau": "tertiaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "adduction-machine",
+   "nom": "Adduction machine",
+   "groupe": "Jambes",
+   "materiel": "Machine",
+   "marque": "Life Fitness",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 5,
+   "repsMin": 12,
+   "repsMax": 20,
+   "reposSec": 60,
+   "muscles": [
+    {
+     "muscleId": "adducteurs",
+     "niveau": "principal"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "abduction-machine",
+   "nom": "Abduction machine",
+   "groupe": "Jambes",
+   "materiel": "Machine",
+   "marque": "Life Fitness",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 5,
+   "repsMin": 12,
+   "repsMax": 20,
+   "reposSec": 60,
+   "muscles": [
+    {
+     "muscleId": "moyen-fessier",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "fessiers",
+     "niveau": "tertiaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "machine-a-mollets",
+   "nom": "Machine à mollets",
+   "groupe": "Jambes",
+   "materiel": "Machine",
+   "marque": "Hammer",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 2.5,
+   "repsMin": 12,
+   "repsMax": 20,
+   "reposSec": 60,
+   "muscles": [
+    {
+     "muscleId": "mollets",
+     "niveau": "principal"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "presse-a-cuisses-hammer",
+   "nom": "Presse à cuisses (Hammer)",
+   "groupe": "Jambes",
+   "materiel": "Machine à disques",
+   "marque": "Hammer",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 2.5,
+   "repsMin": 10,
+   "repsMax": 15,
+   "reposSec": 150,
+   "muscles": [
+    {
+     "muscleId": "quadriceps",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "fessiers",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "adducteurs",
+     "niveau": "secondaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "presse-a-cuisses-life-fitness",
+   "nom": "Presse à cuisses (Life Fitness)",
+   "groupe": "Jambes",
+   "materiel": "Machine",
+   "marque": "Life Fitness",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 5,
+   "repsMin": 10,
+   "repsMax": 15,
+   "reposSec": 150,
+   "muscles": [
+    {
+     "muscleId": "quadriceps",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "fessiers",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "adducteurs",
+     "niveau": "secondaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "hyperextension-lombaire",
+   "nom": "Hyperextension lombaire",
+   "groupe": "Jambes",
+   "materiel": "Banc",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 2.5,
+   "repsMin": 12,
+   "repsMax": 20,
+   "reposSec": 90,
+   "muscles": [
+    {
+     "muscleId": "lombaires",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "fessiers",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "ischios",
+     "niveau": "secondaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "dips",
+   "nom": "Dips",
+   "groupe": "Pecs",
+   "materiel": "Barres ou machine d'assistance",
+   "typeCharge": "assiste",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 1,
+   "repsMin": 8,
+   "repsMax": 15,
+   "reposSec": 120,
+   "muscles": [
+    {
+     "muscleId": "pecs-bas",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "triceps",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "epaules-avant",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "pecs-milieu",
+     "niveau": "tertiaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "developpe-couche-iso-lateral",
+   "nom": "Développé couché iso-latéral",
+   "groupe": "Pecs",
+   "materiel": "Machine à disques",
+   "marque": "Hammer",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 2.5,
+   "repsMin": 8,
+   "repsMax": 12,
+   "reposSec": 120,
+   "muscles": [
+    {
+     "muscleId": "pecs-milieu",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "triceps",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "epaules-avant",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "pecs-haut",
+     "niveau": "tertiaire"
+    },
+    {
+     "muscleId": "pecs-bas",
+     "niveau": "tertiaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "developpe-incline-convergent",
+   "nom": "Développé incliné convergent",
+   "groupe": "Pecs",
+   "materiel": "Machine à disques",
+   "marque": "Hammer",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 2.5,
+   "repsMin": 8,
+   "repsMax": 12,
+   "reposSec": 120,
+   "muscles": [
+    {
+     "muscleId": "pecs-haut",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "epaules-avant",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "triceps",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "pecs-milieu",
+     "niveau": "tertiaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "butterfly",
+   "nom": "Butterfly",
+   "groupe": "Pecs",
+   "materiel": "Machine",
+   "marque": "Life Fitness",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 2.5,
+   "repsMin": 10,
+   "repsMax": 15,
+   "reposSec": 90,
+   "muscles": [
+    {
+     "muscleId": "pecs-milieu",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "pecs-haut",
+     "niveau": "tertiaire"
+    },
+    {
+     "muscleId": "pecs-bas",
+     "niveau": "tertiaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "ecarte-pec-deck-hammer",
+   "nom": "Écarté pec deck (Hammer)",
+   "groupe": "Pecs",
+   "materiel": "Machine",
+   "marque": "Hammer",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 2.5,
+   "repsMin": 10,
+   "repsMax": 15,
+   "reposSec": 90,
+   "muscles": [
+    {
+     "muscleId": "pecs-milieu",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "pecs-haut",
+     "niveau": "tertiaire"
+    },
+    {
+     "muscleId": "pecs-bas",
+     "niveau": "tertiaire"
+    }
+   ],
+   "note": "Alternative au Butterfly Life Fitness quand il est pris · couché, très légèrement incliné",
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "extension-triceps-derriere-la-tete",
+   "nom": "Extension triceps derrière la tête",
+   "groupe": "Bras",
+   "materiel": "Poulie basse",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 3.5,
+   "repsMin": 10,
+   "repsMax": 15,
+   "reposSec": 90,
+   "muscles": [
+    {
+     "muscleId": "triceps",
+     "niveau": "principal"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "extension-triceps-poulie-haute-deux-mains",
+   "nom": "Extension triceps poulie haute (corde, deux mains)",
+   "groupe": "Bras",
+   "materiel": "Poulie haute",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 3.5,
+   "repsMin": 10,
+   "repsMax": 15,
+   "reposSec": 90,
+   "muscles": [
+    {
+     "muscleId": "triceps",
+     "niveau": "principal"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "mono-extension-triceps-un-bras",
+   "nom": "Mono extension triceps (un bras)",
+   "groupe": "Bras",
+   "materiel": "Poulie haute",
+   "typeCharge": "externe",
+   "unilateral": true,
+   "saisieParCote": false,
+   "pasCharge": 3.5,
+   "repsMin": 10,
+   "repsMax": 15,
+   "reposSec": 60,
+   "muscles": [
+    {
+     "muscleId": "triceps",
+     "niveau": "principal"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "curl-marteau",
+   "nom": "Curl marteau",
+   "groupe": "Bras",
+   "materiel": "Poulie basse",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 3.5,
+   "repsMin": 10,
+   "repsMax": 15,
+   "reposSec": 90,
+   "muscles": [
+    {
+     "muscleId": "brachial-avant-bras",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "biceps",
+     "niveau": "secondaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "curl-halteres-assis",
+   "nom": "Curl haltères assis",
+   "groupe": "Bras",
+   "materiel": "Haltères",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 2,
+   "repsMin": 8,
+   "repsMax": 12,
+   "reposSec": 90,
+   "muscles": [
+    {
+     "muscleId": "biceps",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "brachial-avant-bras",
+     "niveau": "secondaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "curl-larry-scott-pupitre",
+   "nom": "Curl Larry Scott (pupitre)",
+   "groupe": "Bras",
+   "materiel": "Barre",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 2.5,
+   "repsMin": 8,
+   "repsMax": 12,
+   "reposSec": 90,
+   "muscles": [
+    {
+     "muscleId": "biceps",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "brachial-avant-bras",
+     "niveau": "secondaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "curl-larry-scott-machine",
+   "nom": "Curl Larry Scott (machine)",
+   "groupe": "Bras",
+   "materiel": "Machine",
+   "marque": "Life Fitness",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 5,
+   "repsMin": 8,
+   "repsMax": 12,
+   "reposSec": 90,
+   "muscles": [
+    {
+     "muscleId": "biceps",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "brachial-avant-bras",
+     "niveau": "secondaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "tractions",
+   "nom": "Tractions",
+   "groupe": "Dos",
+   "materiel": "Barre ou machine d'assistance",
+   "typeCharge": "assiste",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 1,
+   "repsMin": 6,
+   "repsMax": 12,
+   "reposSec": 120,
+   "muscles": [
+    {
+     "muscleId": "dorsaux",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "biceps",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "haut-du-dos",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "brachial-avant-bras",
+     "niveau": "tertiaire"
+    },
+    {
+     "muscleId": "abdos",
+     "niveau": "stabilisateur"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "tirage-vertical",
+   "nom": "Tirage vertical",
+   "groupe": "Dos",
+   "materiel": "Poulie",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 3.5,
+   "repsMin": 8,
+   "repsMax": 12,
+   "reposSec": 120,
+   "muscles": [
+    {
+     "muscleId": "dorsaux",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "biceps",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "haut-du-dos",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "brachial-avant-bras",
+     "niveau": "tertiaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "rowing-machine",
+   "nom": "Rowing machine",
+   "groupe": "Dos",
+   "materiel": "Machine à disques",
+   "marque": "Hammer",
+   "typeCharge": "externe",
+   "unilateral": true,
+   "saisieParCote": true,
+   "pasCharge": 2.5,
+   "repsMin": 8,
+   "repsMax": 12,
+   "reposSec": 120,
+   "muscles": [
+    {
+     "muscleId": "haut-du-dos",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "dorsaux",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "biceps",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "epaules-arriere",
+     "niveau": "tertiaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu",
+   "note": "Un bras à la fois : charge et reps du bras"
+  },
+  {
+   "id": "pull-over",
+   "nom": "Pull-over",
+   "groupe": "Dos",
+   "materiel": "Poulie haute",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 3.5,
+   "repsMin": 10,
+   "repsMax": 15,
+   "reposSec": 90,
+   "muscles": [
+    {
+     "muscleId": "dorsaux",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "triceps",
+     "niveau": "tertiaire"
+    },
+    {
+     "muscleId": "pecs-bas",
+     "niveau": "tertiaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "tirage-horizontal",
+   "nom": "Tirage horizontal",
+   "groupe": "Dos",
+   "materiel": "Poulie",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 3.5,
+   "repsMin": 8,
+   "repsMax": 12,
+   "reposSec": 120,
+   "muscles": [
+    {
+     "muscleId": "haut-du-dos",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "dorsaux",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "biceps",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "epaules-arriere",
+     "niveau": "tertiaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "reverse-butterfly",
+   "nom": "Reverse butterfly",
+   "groupe": "Dos",
+   "materiel": "Machine",
+   "marque": "Life Fitness",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 2.5,
+   "repsMin": 12,
+   "repsMax": 20,
+   "reposSec": 60,
+   "muscles": [
+    {
+     "muscleId": "epaules-arriere",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "haut-du-dos",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "coiffe",
+     "niveau": "tertiaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "elevations-laterales",
+   "nom": "Élévations latérales",
+   "groupe": "Épaules",
+   "materiel": "Poulie",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 3.5,
+   "repsMin": 12,
+   "repsMax": 20,
+   "reposSec": 60,
+   "muscles": [
+    {
+     "muscleId": "epaules-laterales",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "haut-du-dos",
+     "niveau": "tertiaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "face-pull",
+   "nom": "Face pull",
+   "groupe": "Épaules",
+   "materiel": "Poulie",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 3.5,
+   "repsMin": 12,
+   "repsMax": 20,
+   "reposSec": 60,
+   "muscles": [
+    {
+     "muscleId": "epaules-arriere",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "coiffe",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "haut-du-dos",
+     "niveau": "secondaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "developpe-militaire-machine",
+   "nom": "Développé militaire (machine)",
+   "groupe": "Épaules",
+   "materiel": "Machine",
+   "marque": "Life Fitness",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 5,
+   "repsMin": 8,
+   "repsMax": 12,
+   "reposSec": 120,
+   "muscles": [
+    {
+     "muscleId": "epaules-avant",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "triceps",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "epaules-laterales",
+     "niveau": "secondaire"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  },
+  {
+   "id": "developpe-militaire-halteres",
+   "nom": "Développé militaire (haltères)",
+   "groupe": "Épaules",
+   "materiel": "Haltères",
+   "typeCharge": "externe",
+   "unilateral": false,
+   "saisieParCote": false,
+   "pasCharge": 2,
+   "repsMin": 8,
+   "repsMax": 12,
+   "reposSec": 120,
+   "muscles": [
+    {
+     "muscleId": "epaules-avant",
+     "niveau": "principal"
+    },
+    {
+     "muscleId": "triceps",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "epaules-laterales",
+     "niveau": "secondaire"
+    },
+    {
+     "muscleId": "abdos",
+     "niveau": "stabilisateur"
+    }
+   ],
+   "archive": false,
+   "categorie": "muscu"
+  }
+ ]
+}

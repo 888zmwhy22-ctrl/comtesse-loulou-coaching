@@ -6,7 +6,7 @@ import {
   type Sauvegarde,
 } from '../domain/sauvegarde';
 import {
-  annulerDerniereRestauration, exporterSauvegarde, restaurer,
+  revenirAuDernierInstantane, exporterSauvegarde, restaurer,
 } from '../services/sauvegarde';
 import { Feuille } from './Feuille';
 
@@ -73,7 +73,7 @@ export function CarteSauvegarde() {
   async function annulerRestauration() {
     setEnCours(true);
     try {
-      await annulerDerniereRestauration();
+      await revenirAuDernierInstantane();
       setMessage({ type: 'ok', texte: 'Données remises comme avant la restauration.' });
     } catch {
       setMessage({ type: 'erreur', texte: "Impossible de revenir en arrière." });
