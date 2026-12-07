@@ -82,7 +82,9 @@ export function validerExercice(ex: Exercice, autres: Exercice[], muscles: Muscl
   else if (autres.some((a) => a.id !== ex.id && normaliser(a.nom) === normaliser(nom))) {
     erreurs.push('Un exercice porte déjà ce nom.');
   }
-  if (!(GROUPES as readonly string[]).includes(ex.groupe)) erreurs.push('Choisis un groupe.');
+  // Un exercice de routine peut n'avoir aucun groupe (créé par un import de routine).
+  const sansGroupePermis = ex.categorie !== 'muscu' && !ex.groupe;
+  if (!sansGroupePermis && !(GROUPES as readonly string[]).includes(ex.groupe)) erreurs.push('Choisis un groupe.');
   if (!ex.materiel.trim()) erreurs.push('Indique le matériel.');
 
   const connus = new Set(muscles.map((m) => m.id));
@@ -111,6 +113,12 @@ export function validerExercice(ex: Exercice, autres: Exercice[], muscles: Muscl
   }
   if (ex.categorie !== 'muscu' && ex.dureeSec !== undefined && !(ex.dureeSec > 0)) {
     erreurs.push('Durée invalide.');
+  }
+  if (ex.categorie !== 'muscu' && ex.mesure === 'reps' && !(Number.isInteger(ex.repsRoutine) && ex.repsRoutine! >= 1)) {
+    erreurs.push('Répétitions : au moins 1.');
+  }
+  if (ex.categorie !== 'muscu' && ex.seriesRoutine !== undefined && !(Number.isInteger(ex.seriesRoutine) && ex.seriesRoutine >= 1)) {
+    erreurs.push('Séries : au moins 1.');
   }
   return erreurs;
 }
@@ -142,8 +150,9 @@ export function filtrerExercices(exercices: Exercice[], recherche: string, group
   });
 }
 
-/** Regroupe par groupe musculaire (ordre fixe), exercices triés par nom. */
+/** Regroupe par groupe musculaire (ordre fixe), exercices triés par nom. Routines sans groupe : « Routines ». */
 export function grouperParGroupe(exercices: Exercice[]): { groupe: string; exercices: Exercice[] }[] {
+  exercices = exercices.map((e) => (e.groupe ? e : { ...e, groupe: 'Routines' }));
   const ordre = (g: string) => {
     const i = (GROUPES as readonly string[]).indexOf(g);
     return i === -1 ? GROUPES.length : i;

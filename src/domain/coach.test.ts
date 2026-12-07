@@ -111,18 +111,34 @@ describe('feuillesCoach', () => {
     const pecs = feuille('Volume').find((l) => l[1] === 'Pecs')!;
     expect(pecs.slice(2, 6)).toEqual([1, 12, 15, 1]);
   });
-  it('feuille Catalogue : identifiant permanent, muscles, alias, créé dans l’app', () => {
+  it('feuille Catalogue : identifiant permanent, catégorie, muscles, alias, créé dans l’app', () => {
     const c = feuille('Catalogue');
     expect(c[0]).toEqual([
-      'ID', 'Nom', 'Groupe', 'Matériel', 'Marque', 'Type de charge', 'Unilatéral', 'Pas de charge',
+      'ID', 'Nom', 'Catégorie', 'Groupe', 'Matériel', 'Marque', 'Type de charge', 'Unilatéral', 'Pas de charge',
       'Muscle principal', 'Secondaires', 'Tertiaires', 'Stabilisateurs', 'Alias', "Créé dans l'app",
+      'Ordre routine', 'Mesure', 'Durée (s)', 'Reps', 'Séries', 'Par côté', 'Consigne',
     ]);
     expect(c).toHaveLength(exercices.length + 1);
     const butterfly = c.find((l) => l[0] === 'butterfly')!;
-    expect(butterfly[1]).toBe('Butterfly');
-    expect(butterfly[8]).toBe('Pecs milieu');
+    expect(butterfly.slice(1, 3)).toEqual(['Butterfly', 'Muscu']);
+    expect(butterfly[9]).toBe('Pecs milieu');
+    expect(butterfly.slice(15)).toEqual(['', '', '', '', '', '', '']);
     const g = feuilleCatalogue([{ ...exercices[0], id: 'mon-exo-ab12', alias: ['A', 'B'], creeDansApp: true }], muscles);
-    expect(g[1].slice(12)).toEqual(['A, B', 'oui']);
+    expect(g[1].slice(13, 15)).toEqual(['A, B', 'oui']);
+  });
+  it('feuille Catalogue : exercices de routine avec leur catégorie, leur ordre et leur mesure', () => {
+    const base = { ...exercices[0], groupe: '', muscles: [], note: undefined };
+    const g = feuilleCatalogue([
+      { ...base, id: 'pigeon', nom: 'Pigeon', categorie: 'mobilite', mesure: 'reps', repsRoutine: 3, seriesRoutine: 2, parCote: true, ordreRoutine: 2, note: 'Dos droit' },
+      { ...base, id: 'chat', nom: 'Chat-vache', categorie: 'mobilite', dureeSec: 45, ordreRoutine: 1 },
+      { ...base, id: 'jj', nom: 'Jumping jacks', categorie: 'echauffement' },
+      exercices[0],
+    ], muscles);
+    expect(g.map((l) => l[0])).toEqual(['ID', exercices[0].id, 'jj', 'chat', 'pigeon']);
+    expect(g[2].slice(2, 3).concat(g[2].slice(15))).toEqual(['Échauffement', 1, 'Durée', 60, '', 1, 'Non', '']);
+    expect(g[3].slice(15)).toEqual([1, 'Durée', 45, '', 1, 'Non', '']);
+    expect(g[4][2]).toBe('Mobilité');
+    expect(g[4].slice(15)).toEqual([2, 'Reps', '', 3, 2, 'Oui', 'Dos droit']);
   });
   it('filtre par date de départ', () => {
     const g = feuillesCoach({ seances, exercices, muscles, mesures: [], regles: [], depuis: new Date('2026-12-01T00:00:00Z') });

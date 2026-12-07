@@ -5,6 +5,7 @@ import {
   COEFFICIENTS_DEFAUT, GROUPES, LIBELLES_NIVEAU, apportParSerie, estUtilise, exercicesProches, formaterDuree,
   formaterNombre, lireNombre, niveauSuivant, nouvelExercice, type UsagesExercice,
 } from '../domain/catalogue';
+import { texteMesure } from '../domain/routines';
 import type { Exercice } from '../domain/types';
 import { ErreurCatalogue, enregistrerExercice, supprimerExercice, usagesDe, validerMuscles } from '../services/catalogue';
 import { Feuille } from '../ui/Feuille';
@@ -21,6 +22,10 @@ const CATEGORIES = [
   { valeur: 'echauffement' as const, libelle: 'Échauff.' },
   { valeur: 'mobilite' as const, libelle: 'Mobilité' },
   { valeur: 'etirement' as const, libelle: 'Étirement' },
+];
+const MESURES = [
+  { valeur: 'duree' as const, libelle: 'Durée' },
+  { valeur: 'reps' as const, libelle: 'Reps' },
 ];
 const EXPLICATION_CHARGE: Record<Exercice['typeCharge'], string> = {
   externe: 'Poids en kg. Machines à disques : les disques ajoutés, sans le poids à vide.',
@@ -225,11 +230,32 @@ export function FicheExercice({ id, onFermer, onSupprime, onCree, categorieDepar
         <Segments valeur={ex.categorie} options={CATEGORIES}
           onChange={(c) => maj({ categorie: c, dureeSec: c === 'muscu' ? undefined : ex.dureeSec ?? 60 })} />
         {ex.categorie !== 'muscu' && (
-          <div className="ligne-champ" style={{ marginTop: 8 }}>
-            <span>Durée</span>
-            <Compteur libelle="Durée" valeur={ex.dureeSec ?? 60} pas={15} min={15} max={1800} format={formaterDuree}
-              onChange={(n) => maj({ dureeSec: n })} />
-          </div>
+          <>
+            <span className="etiquette-champ" style={{ marginTop: 10 }}>Mesure</span>
+            <Segments valeur={ex.mesure ?? 'duree'} options={MESURES}
+              onChange={(m) => maj({ mesure: m, ...(m === 'reps' ? { repsRoutine: ex.repsRoutine ?? 10 } : { dureeSec: ex.dureeSec ?? 60 }) })} />
+            {ex.mesure === 'reps' ? (
+              <div className="ligne-champ" style={{ marginTop: 8 }}>
+                <span>Reps</span>
+                <Compteur libelle="Reps" valeur={ex.repsRoutine ?? 10} pas={1} min={1} max={200}
+                  onChange={(n) => maj({ repsRoutine: n })} />
+              </div>
+            ) : (
+              <div className="ligne-champ" style={{ marginTop: 8 }}>
+                <span>Durée</span>
+                <Compteur libelle="Durée" valeur={ex.dureeSec ?? 60} pas={15} min={15} max={1800} format={formaterDuree}
+                  onChange={(n) => maj({ dureeSec: n })} />
+              </div>
+            )}
+            <div className="ligne-champ" style={{ marginTop: 8 }}>
+              <span>Séries</span>
+              <Compteur libelle="Séries" valeur={ex.seriesRoutine ?? 1} pas={1} min={1} max={20}
+                onChange={(n) => maj({ seriesRoutine: n })} />
+            </div>
+            <Interrupteur libelle="Par côté" detail="À faire à gauche puis à droite" actif={!!ex.parCote}
+              onChange={(v) => maj({ parCote: v })} />
+            <p className="secondaire petit" style={{ marginTop: 6 }}>{texteMesure(ex)}</p>
+          </>
         )}
         {ex.categorie !== 'muscu' && (
           <p className="secondaire petit" style={{ marginTop: 6 }}>Ne compte pas dans les séries par muscle.</p>
@@ -237,8 +263,8 @@ export function FicheExercice({ id, onFermer, onSupprime, onCree, categorieDepar
       </div>
 
       <div className="champ-carte">
-        <label htmlFor="note" className="etiquette-champ">Note de réglage</label>
-        <textarea id="note" className="champ-note" value={ex.note ?? ''} placeholder="Ex. siège 4, dossier 2"
+        <label htmlFor="note" className="etiquette-champ">{ex.categorie === 'muscu' ? 'Note de réglage' : 'Consigne'}</label>
+        <textarea id="note" className="champ-note" value={ex.note ?? ''} placeholder={ex.categorie === 'muscu' ? 'Ex. siège 4, dossier 2' : 'Ex. dos droit, respirer'}
           onChange={(e) => maj({ note: e.target.value })} />
       </div>
 

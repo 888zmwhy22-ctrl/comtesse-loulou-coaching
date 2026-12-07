@@ -60,6 +60,9 @@ export async function enregistrerExercice(ex: Exercice, base: BaseLoulou = dbPar
       marque: ex.marque?.trim() || undefined,
       note: ex.note?.trim() || undefined,
       dureeSec: ex.categorie === 'muscu' ? undefined : ex.dureeSec,
+      ...(ex.categorie === 'muscu'
+        ? { mesure: undefined, repsRoutine: undefined, seriesRoutine: undefined, parCote: undefined, ordreRoutine: undefined }
+        : {}),
       id: ex.id || genererIdApp(ex.nom, tous.map((e) => e.id)),
       ...(ex.id ? {} : { creeDansApp: true }),
     };

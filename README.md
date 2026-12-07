@@ -31,12 +31,42 @@ Biceps, Abdos, Quadriceps, Ischios, Fessiers, Mollets). Une cible absente du fic
 **Envoyer au coach** : classeur Excel avec les feuilles Séries (une ligne par série), Catalogue, Séances, Volume
 (par semaine, face aux cibles en vigueur), Natation, Course, Mesures, Gênes.
 
-Feuille `Catalogue` : ID, Nom, Groupe, Matériel, Marque, Type de charge, Unilatéral, Pas de charge, Muscle principal,
-Secondaires, Tertiaires, Stabilisateurs, Alias, Créé dans l'app.
+Feuille `Catalogue` : ID, Nom, Catégorie (Muscu, Échauffement, Mobilité, Étirements), Groupe, Matériel, Marque,
+Type de charge, Unilatéral, Pas de charge, Muscle principal, Secondaires, Tertiaires, Stabilisateurs, Alias,
+Créé dans l'app, puis, pour les exercices de routine : Ordre routine, Mesure, Durée (s), Reps, Séries, Par côté, Consigne.
+Les exercices de muscu viennent d'abord, puis ceux de chaque routine dans leur ordre.
 
 **Programme Excel** (Programmes → Importer) : une ligne par exercice. Colonnes Programme, Séance, Ordre, Exercice,
 Muscle principal, Muscles secondaires, Muscles tertiaires, Stabilisateurs, Type de charge, Séries, Reps min, Reps max,
 Poids cible (kg), Repos (s), Superset, Note, et `ID exercice` (facultative).
+
+**Routine Excel** (écran d'une routine → Importer Excel, ou Programmes → Importer une routine Excel) :
+première feuille, une ligne par exercice.
+
+| Colonne | Contenu |
+| --- | --- |
+| Routine | Échauffement, Mobilité ou Étirements (obligatoire) |
+| Ordre | 1, 2, 3… (obligatoire) |
+| ID exercice | facultatif, identifiant de la feuille Catalogue |
+| Exercice | nom (obligatoire) |
+| Mesure | Durée ou Reps ; si absente : Reps quand seule la colonne Reps est remplie, sinon Durée |
+| Durée (s) | durée d'une série en secondes (60 si vide) |
+| Reps | répétitions par série (mesure Reps) |
+| Séries | 1 si vide |
+| Par côté | Oui / Non |
+| Consigne | texte affiché sous l'exercice |
+
+Un fichier peut contenir plusieurs routines. Rapprochement : ID, puis nom exact, puis alias, sinon l'app propose de
+créer l'exercice dans la bonne catégorie ou de l'associer à un exercice existant (le nom importé devient un alias).
+L'import montre un aperçu, puis remplace l'ordre de la routine (les exercices absents du fichier passent à la fin)
+et met à jour la mesure, les séries, le côté et la consigne. Une copie de sécurité est prise avant.
+
+## Routines
+
+- Chaque routine (échauffement, mobilité, étirements) a un ordre défini ; « Réordonner » permet de le changer par
+  glisser-déposer (poignée ≡) ou avec les flèches.
+- Un exercice se mesure en durée ou en répétitions, avec un nombre de séries et l'option « par côté »
+  (affichage « 3 reps × 2 · par côté »). Le minuteur n'apparaît que pour les exercices en durée.
 
 ## Identifiants des exercices
 

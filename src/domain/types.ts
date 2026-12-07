@@ -32,7 +32,18 @@ export interface Exercice {
   creeDansApp?: boolean;
   archive: boolean;
   categorie: 'muscu' | 'echauffement' | 'mobilite' | 'etirement';
+  /** Routines : durée d'une série (mesure « durée »). */
   dureeSec?: number;
+  /** Routines : mesure en durée (par défaut) ou en répétitions. */
+  mesure?: 'duree' | 'reps';
+  /** Routines : répétitions par série (mesure « reps »). */
+  repsRoutine?: number;
+  /** Routines : nombre de séries (1 par défaut). */
+  seriesRoutine?: number;
+  /** Routines : à faire de chaque côté. */
+  parCote?: boolean;
+  /** Routines : place dans la routine de sa catégorie (1 = en premier). */
+  ordreRoutine?: number;
 }
 
 export interface Programme {

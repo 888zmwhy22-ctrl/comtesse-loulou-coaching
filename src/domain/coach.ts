@@ -1,5 +1,6 @@
 // Échanges avec le coach (projet Claude « Coach LDB ») : règles importées, export de l'historique, bilan.
 import { NIVEAUX, normaliser } from './catalogue';
+import { DUREE_DEFAUT, NOMS_ROUTINE, estEnReps, exercicesDeRoutine, type CategorieRoutine } from './routines';
 import { totalNatation } from './historique';
 import { epley, repsDe } from './progression';
 import type { Cycle } from './tableau';
@@ -160,6 +161,7 @@ const heure = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { hour:
 const minutes = (s: Seance) => (s.fin ? Math.round((Date.parse(s.fin) - Date.parse(s.debut)) / 60_000) : '');
 const arrondi = (n: number) => Math.round(n * 10) / 10;
 
+const LIBELLE_CATEGORIE: Record<Exercice['categorie'], string> = { muscu: 'Muscu', ...NOMS_ROUTINE };
 const LIBELLE_TYPE_CHARGE: Record<Exercice['typeCharge'], string> = { externe: 'Externe', corps: 'Poids du corps', assiste: 'Assisté' };
 
 /**
@@ -171,14 +173,27 @@ export function feuilleCatalogue(exercices: Exercice[], muscles: Muscle[]): unkn
   const liste = (ex: Exercice, niveau: Niveau) =>
     ex.muscles.filter((m) => m.niveau === niveau).map((m) => noms.get(m.muscleId) ?? m.muscleId).join(', ');
   const lignes: unknown[][] = [[
-    'ID', 'Nom', 'Groupe', 'Matériel', 'Marque', 'Type de charge', 'Unilatéral', 'Pas de charge',
+    'ID', 'Nom', 'Catégorie', 'Groupe', 'Matériel', 'Marque', 'Type de charge', 'Unilatéral', 'Pas de charge',
     'Muscle principal', 'Secondaires', 'Tertiaires', 'Stabilisateurs', 'Alias', "Créé dans l'app",
+    'Ordre routine', 'Mesure', 'Durée (s)', 'Reps', 'Séries', 'Par côté', 'Consigne',
   ]];
-  for (const ex of [...exercices].sort((a, b) => a.groupe.localeCompare(b.groupe, 'fr') || a.nom.localeCompare(b.nom, 'fr'))) {
+  const muscu = exercices.filter((e) => e.categorie === 'muscu')
+    .sort((a, b) => a.groupe.localeCompare(b.groupe, 'fr') || a.nom.localeCompare(b.nom, 'fr'));
+  const routines = (Object.keys(NOMS_ROUTINE) as CategorieRoutine[]).flatMap((c) => exercicesDeRoutine(exercices, c));
+  for (const ex of [...muscu, ...routines]) {
+    const routine = ex.categorie !== 'muscu';
+    const reps = estEnReps(ex);
     lignes.push([
-      ex.id, ex.nom, ex.groupe, ex.materiel, ex.marque ?? '', LIBELLE_TYPE_CHARGE[ex.typeCharge], ex.unilateral ? 'oui' : '',
-      ex.pasCharge, liste(ex, 'principal'), liste(ex, 'secondaire'), liste(ex, 'tertiaire'), liste(ex, 'stabilisateur'),
-      (ex.alias ?? []).join(', '), ex.creeDansApp ? 'oui' : '',
+      ex.id, ex.nom, LIBELLE_CATEGORIE[ex.categorie], ex.groupe, ex.materiel, ex.marque ?? '', LIBELLE_TYPE_CHARGE[ex.typeCharge],
+      ex.unilateral ? 'oui' : '', ex.pasCharge, liste(ex, 'principal'), liste(ex, 'secondaire'), liste(ex, 'tertiaire'),
+      liste(ex, 'stabilisateur'), (ex.alias ?? []).join(', '), ex.creeDansApp ? 'oui' : '',
+      routine ? routines.filter((r) => r.categorie === ex.categorie).indexOf(ex) + 1 : '',
+      routine ? (reps ? 'Reps' : 'Durée') : '',
+      routine && !reps ? ex.dureeSec ?? DUREE_DEFAUT : '',
+      routine && reps ? ex.repsRoutine ?? '' : '',
+      routine ? ex.seriesRoutine ?? 1 : '',
+      routine ? (ex.parCote ? 'Oui' : 'Non') : '',
+      routine ? ex.note ?? '' : '',
     ]);
   }
   return lignes;

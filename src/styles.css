@@ -363,6 +363,13 @@ button { font: inherit; color: inherit; }
 .ligne-routine .corps { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ligne-routine .titre { font-size: 16px; font-weight: 700; }
 .ligne-routine .sous { font-size: 13px; color: var(--texte-2); }
+.ligne-routine .mesure-routine { font-size: 13px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.rang-routine { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; margin-right: 8px; border-radius: 11px; background: var(--fond); font-size: 12px; font-weight: 800; color: var(--texte-2); vertical-align: 1px; }
+.ligne-ordre { background: #fff; position: relative; }
+.ligne-ordre.glissee { z-index: 2; box-shadow: 0 8px 24px rgba(11, 18, 32, 0.14); border-radius: 14px; border-bottom-color: transparent; }
+.fleche-ordre { width: 40px; height: 44px; flex: none; border: none; border-radius: 12px; background: var(--fond); font-size: 18px; font-weight: 700; color: var(--texte); cursor: pointer; }
+.fleche-ordre:disabled { opacity: 0.3; }
+.poignee { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--texte-2); touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
 .case { width: 30px; height: 30px; flex: none; border-radius: 15px; border: 2px solid var(--trait); background: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; position: relative; }
 .case::before { content: ''; position: absolute; inset: -8px; }
 .case.cochee { background: var(--vert); border-color: var(--vert); }

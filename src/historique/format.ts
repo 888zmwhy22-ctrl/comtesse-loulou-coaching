@@ -26,5 +26,4 @@ export const NAGES = ['Crawl', 'Brasse', 'Dos', 'Papillon', '4 nages', 'Éducati
 export const EQUIPEMENTS = ['Aucun', 'Pull-buoy', 'Palmes', 'Plaquettes', 'Planche', 'Tuba'];
 export const TYPES_COURSE = ['Footing', 'Fractionné', 'Seuil', 'Sortie longue', 'Tapis'];
 
-export const NOMS_ROUTINE = { echauffement: 'Échauffement', mobilite: 'Mobilité', etirement: 'Étirements' } as const;
-export type CategorieRoutine = keyof typeof NOMS_ROUTINE;
+export { NOMS_ROUTINE, type CategorieRoutine } from '../domain/routines';

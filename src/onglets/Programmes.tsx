@@ -9,6 +9,7 @@ import { ReglesCoach } from '../coach/ReglesCoach';
 import { reglesEnVigueur } from '../domain/regles';
 import { EditeurProgramme } from '../programmes/EditeurProgramme';
 import { ImportProgramme } from '../programmes/ImportProgramme';
+import { ImportRoutine } from '../historique/ImportRoutine';
 import { SOURCE, dateCourte, totalSeries } from '../programmes/format';
 import { creerProgramme, exporterProgramme } from '../services/programmes';
 import { revenirAuDernierInstantane } from '../services/sauvegarde';
@@ -18,7 +19,7 @@ import { usePile } from '../ui/pile';
 
 export type EcranProgrammes =
   | { type: 'catalogue' } | { type: 'exercice'; id?: string }
-  | { type: 'programme'; id: string } | { type: 'editeur'; id: string } | { type: 'import' } | { type: 'coach' };
+  | { type: 'programme'; id: string } | { type: 'editeur'; id: string } | { type: 'import' } | { type: 'importRoutine' } | { type: 'coach' };
 
 export function Programmes({ extra }: { extra?: React.ReactNode }) {
   const { ecran, ouvrir, retour } = usePile<EcranProgrammes>();
@@ -63,6 +64,10 @@ export function Programmes({ extra }: { extra?: React.ReactNode }) {
   if (ecran?.type === 'coach') return <ReglesCoach onRetour={retour} />;
   if (ecran?.type === 'import') {
     return <ImportProgramme onFermer={(texte) => { if (texte) setAnnonce({ texte }); retour(); }} />;
+  }
+
+  if (ecran?.type === 'importRoutine') {
+    return <ImportRoutine onFermer={(texte) => { if (texte) setAnnonce({ texte }); retour(); }} />;
   }
 
   if (!donnees) return null;
@@ -114,6 +119,7 @@ export function Programmes({ extra }: { extra?: React.ReactNode }) {
       )}
 
       <button className="ajout-pointille grand" onClick={() => ouvrir({ type: 'import' })}>Importer un programme Excel</button>
+      <button className="ajout-pointille grand" onClick={() => ouvrir({ type: 'importRoutine' })}>Importer une routine Excel</button>
 
       {extra}
 
