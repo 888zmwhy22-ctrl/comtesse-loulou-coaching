@@ -3,6 +3,9 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { TableauDeBord } from './onglets/TableauDeBord';
 import { OngletVide } from './onglets/OngletVide';
 import { Programmes } from './onglets/Programmes';
+import { Historique } from './onglets/Historique';
+import { FormActivite } from './historique/FormActivite';
+import { Routine } from './historique/Routine';
 import { Demarrer, type AutreActivite } from './seance/Demarrer';
 import { EcranSeance } from './seance/EcranSeance';
 import { seanceEnCours } from './services/seance';
@@ -47,10 +50,12 @@ export function App() {
     );
   }
   if (mode.type === 'autre') {
+    const a = mode.activite;
     return (
       <main className="app">
-        <OngletVide titre="Bientôt" icone={<IconeHistorique />} texte="Natation, course et routines arrivent à l'étape suivante." />
-        <button className="bouton neutre" onClick={() => setMode({ type: 'demarrer' })}>Retour</button>
+        {a === 'natation' || a === 'course'
+          ? <FormActivite type={a} onFermer={(t) => (t ? quitterSeance(t) : setMode({ type: 'demarrer' }))} />
+          : <Routine categorie={a} onFermer={(t) => (t ? quitterSeance(t) : setMode({ type: 'demarrer' }))} />}
       </main>
     );
   }
@@ -68,8 +73,7 @@ export function App() {
             texte="La courbe de chaque exercice apparaîtra ici après tes premières séances." />
         )}
         {onglet === 'historique' && (
-          <OngletVide titre="Historique" icone={<IconeHistorique />}
-            texte="Tes séances, nages, courses et mesures apparaîtront ici." />
+          <Historique />
         )}
         {onglet === 'programmes' && <Programmes />}
       </main>

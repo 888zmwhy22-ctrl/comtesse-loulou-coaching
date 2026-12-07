@@ -30,8 +30,10 @@ const EXPLICATION_CHARGE: Record<Exercice['typeCharge'], string> = {
 
 const virgule = (n: number) => formaterNombre(n);
 
-export function FicheExercice({ id, onFermer, onSupprime, onCree }: {
+export function FicheExercice({ id, onFermer, onSupprime, onCree, categorieDepart }: {
   id?: string;
+  /** Catégorie proposée pour un nouvel exercice (routines). */
+  categorieDepart?: Exercice['categorie'];
   onFermer: () => void;
   onSupprime: (texte: string, annulable: boolean) => void;
   /** Appelé avec l'identifiant de la fiche créée (au lieu de onFermer). */
@@ -41,7 +43,8 @@ export function FicheExercice({ id, onFermer, onSupprime, onCree }: {
   const existant = useLiveQuery(async () => (id ? (await db.exercices.get(id)) ?? null : null), [id]);
   const muscles = useLiveQuery(() => db.muscles.toArray(), []);
   const catalogue = useLiveQuery(() => db.exercices.toArray(), []);
-  const [ex, setEx] = useState<Exercice | null>(id ? null : nouvelExercice());
+  const [ex, setEx] = useState<Exercice | null>(id ? null
+    : { ...nouvelExercice(), ...(categorieDepart && categorieDepart !== 'muscu' ? { categorie: categorieDepart, dureeSec: 60, materiel: 'Aucun' } : {}) });
   const [pasSaisi, setPasSaisi] = useState('');
   const [erreurs, setErreurs] = useState<string[]>([]);
   const [choixMuscle, setChoixMuscle] = useState(false);

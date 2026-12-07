@@ -354,3 +354,26 @@ button { font: inherit; color: inherit; }
 .notes-forme { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0; }
 .notes-forme button { min-height: 52px; border-radius: 16px; border: none; background: var(--fond); font-size: 20px; font-weight: 800; cursor: pointer; }
 .notes-forme button.actif { background: var(--accent); color: #fff; }
+
+/* Historique */
+.puce-action.actif-bleu { background: var(--accent); color: #fff; }
+.ligne-routine { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid #f0f1f5; }
+.ligne-routine:last-child { border-bottom: none; }
+.ligne-routine .corps { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ligne-routine .titre { font-size: 16px; font-weight: 700; }
+.ligne-routine .sous { font-size: 13px; color: var(--texte-2); }
+.case { width: 30px; height: 30px; flex: none; border-radius: 15px; border: 2px solid var(--trait); background: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; position: relative; }
+.case::before { content: ''; position: absolute; inset: -8px; }
+.case.cochee { background: var(--vert); border-color: var(--vert); }
+.ligne-histo .date { width: 44px; flex: none; text-align: center; font-size: 12px; font-weight: 700; color: var(--texte-2); text-transform: uppercase; line-height: 1.2; }
+.ligne-histo .date b { display: block; font-size: 20px; color: var(--texte); }
+.pastille-type { display: inline-block; width: 8px; height: 8px; border-radius: 4px; margin-right: 6px; vertical-align: 1px; background: var(--accent); }
+.pastille-type.natation { background: #0EA5E9; }
+.pastille-type.course { background: var(--vert); }
+.pastille-type.routine { background: #8A93A6; }
+.chiffres-mesure { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.chiffres-mesure .valeur { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+.chiffres-mesure .valeur small { font-size: 14px; font-weight: 600; color: var(--texte-2); margin-left: 3px; }
+.ecart { font-size: 13px; font-weight: 700; color: var(--texte-2); }
+.majuscule::first-letter { text-transform: uppercase; }
+.champ-carte .puces { margin: 0 -14px 4px; padding: 0 14px 4px; }
