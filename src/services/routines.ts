@@ -12,15 +12,16 @@ export async function enregistrerOrdreRoutine(ids: string[], base: BaseLoulou = 
 
 /**
  * Importe une ou plusieurs routines : crée les fiches inconnues, met à jour la mesure des autres
- * et remplace l'ordre de chaque routine du fichier. Copie de sécurité automatique avant.
+ * et remplace l'ordre de chaque routine du fichier. Les exercices absents du fichier sont retirés
+ * de la routine, sauf ceux de `gardes` (fiche et historique conservés). Copie de sécurité automatique avant.
  */
 export async function importerRoutine(
-  lignes: LigneRoutine[], decisions: Record<string, DecisionRoutine>, base: BaseLoulou = dbParDefaut,
+  lignes: LigneRoutine[], decisions: Record<string, DecisionRoutine>, gardes: string[] = [], base: BaseLoulou = dbParDefaut,
 ) {
   await prendreInstantane('Avant import d\'une routine', base);
   return base.transaction('rw', [base.exercices], async () => {
     const catalogue = await base.exercices.toArray();
-    const { fiches, routines } = preparerImportRoutine(lignes, decisions, catalogue, (nom, pris) => genererId(nom, pris));
+    const { fiches, routines } = preparerImportRoutine(lignes, decisions, catalogue, (nom, pris) => genererId(nom, pris), gardes);
     await base.exercices.bulkPut(fiches);
     return routines;
   });

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { validerExercice } from './catalogue';
 import {
   COLONNES_ROUTINE, deplacer, exerciceRoutineDepuisLigne, exercicesDeRoutine, lireLignesRoutine, ordreApresImport,
-  ordresDepuisListe, passages, preparerImportRoutine, rapprocherRoutine, texteMesure,
+  ordresDepuisListe, passages, preparerImportRoutine, rapprocherRoutine, retiresParImport, texteMesure,
 } from './routines';
 import type { Exercice } from './types';
 
@@ -31,9 +31,16 @@ describe('ordre des routines', () => {
     expect(deplacer(['a', 'b'], 1, 9)).toEqual(['a', 'b']);
     expect(ordresDepuisListe(['b', 'a'])).toEqual({ b: 1, a: 2 });
   });
-  it('après import : le fichier d’abord, puis les autres dans leur ordre actuel', () => {
-    expect(ordreApresImport(catalogue, 'echauffement', ['bandes', 'jumping-jacks']))
+  it('après import : le fichier seul par défaut, puis les exercices gardés dans leur ordre actuel', () => {
+    expect(retiresParImport(catalogue, 'echauffement', ['bandes', 'jumping-jacks']).map((e) => e.id))
+      .toEqual(['cercles-bras', 'a-rotations']);
+    expect(ordreApresImport(catalogue, 'echauffement', ['bandes', 'jumping-jacks'])).toEqual(['bandes', 'jumping-jacks']);
+    expect(ordreApresImport(catalogue, 'echauffement', ['bandes', 'jumping-jacks'], ['a-rotations', 'cercles-bras']))
       .toEqual(['bandes', 'jumping-jacks', 'cercles-bras', 'a-rotations']);
+  });
+  it('n’affiche pas les exercices retirés de la routine', () => {
+    const c = catalogue.map((e) => (e.id === 'cercles-bras' ? { ...e, horsRoutine: true } : e));
+    expect(exercicesDeRoutine(c, 'echauffement').map((e) => e.id)).toEqual(['jumping-jacks', 'bandes', 'a-rotations']);
   });
 });
 
@@ -104,18 +111,34 @@ describe('import d’une routine', () => {
     expect(f).toMatchObject({ categorie: 'mobilite', mesure: 'reps', repsRoutine: 3, seriesRoutine: 2, parCote: true });
     expect(validerExercice(f, catalogue, [])).toEqual([]);
   });
-  it('met à jour mesures, alias, mention « créé dans l’app » et ordre', () => {
-    const { fiches, routines } = preparerImportRoutine(lignes, { 'mobilite|pigeon': { type: 'creer' } }, catalogue, () => 'pigeon');
+  it('met à jour mesures, alias, mention « créé dans l’app » et ordre ; retire les absents par défaut', () => {
+    const { fiches, routines, retires } = preparerImportRoutine(lignes, { 'mobilite|pigeon': { type: 'creer' } }, catalogue, () => 'pigeon');
     const parId = new Map(fiches.map((f) => [f.id, f]));
     expect(routines).toEqual(['echauffement', 'mobilite']);
     expect(parId.get('bandes')).toMatchObject({ ordreRoutine: 1, dureeSec: 45, parCote: true, note: 'Coudes serrés' });
     expect(parId.get('jumping-jacks')).toMatchObject({ ordreRoutine: 2, mesure: 'reps', repsRoutine: 20, alias: ['JJ'] });
-    expect(parId.get('cercles-bras')?.ordreRoutine).toBe(3);
-    expect(parId.get('a-rotations')?.ordreRoutine).toBe(4);
+    expect(retires).toEqual(['cercles-bras', 'a-rotations']);
+    expect(parId.get('cercles-bras')).toMatchObject({ horsRoutine: true, categorie: 'echauffement', nom: 'Cercles de bras' });
+    expect(parId.get('cercles-bras')?.ordreRoutine).toBeUndefined();
+    expect(parId.get('a-rotations')?.horsRoutine).toBe(true);
     expect(parId.get('chat-vache')).toMatchObject({ ordreRoutine: 1, repsRoutine: 8 });
     expect(parId.get('chat-vache')?.creeDansApp).toBeUndefined();
     expect(parId.get('pigeon')).toMatchObject({ ordreRoutine: 2, categorie: 'mobilite' });
     expect(parId.has('butterfly')).toBe(false);
+  });
+  it('garde à la fin les exercices absents cochés', () => {
+    const { fiches, retires } = preparerImportRoutine(lignes, { 'mobilite|pigeon': { type: 'creer' } }, catalogue, () => 'pigeon', ['a-rotations']);
+    const parId = new Map(fiches.map((f) => [f.id, f]));
+    expect(retires).toEqual(['cercles-bras']);
+    expect(parId.get('a-rotations')).toMatchObject({ ordreRoutine: 3 });
+    expect(parId.get('a-rotations')?.horsRoutine).toBeUndefined();
+  });
+  it('remet dans la routine un exercice retiré que le fichier cite à nouveau', () => {
+    const c = catalogue.map((e) => (e.id === 'bandes' ? { ...e, horsRoutine: true } : e));
+    const { fiches } = preparerImportRoutine(lignes, { 'mobilite|pigeon': { type: 'creer' } }, c, () => 'pigeon');
+    const bandes = fiches.find((f) => f.id === 'bandes')!;
+    expect(bandes.horsRoutine).toBeUndefined();
+    expect(bandes.ordreRoutine).toBe(1);
   });
   it('enregistre le nom importé comme alias lors d’une association manuelle', () => {
     const l = lireLignesRoutine([entetes, ['Échauffement', 1, '', 'Moulinets', 'Durée', 30, '', 1, 'Non', '']]).lignes;

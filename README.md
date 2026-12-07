@@ -33,7 +33,7 @@ Biceps, Abdos, Quadriceps, Ischios, Fessiers, Mollets). Une cible absente du fic
 
 Feuille `Catalogue` : ID, Nom, Catégorie (Muscu, Échauffement, Mobilité, Étirements), Groupe, Matériel, Marque,
 Type de charge, Unilatéral, Pas de charge, Muscle principal, Secondaires, Tertiaires, Stabilisateurs, Alias,
-Créé dans l'app, puis, pour les exercices de routine : Ordre routine, Mesure, Durée (s), Reps, Séries, Par côté, Consigne.
+Créé dans l'app, puis, pour les exercices de routine : Ordre routine (« Retiré » s'il a été retiré de sa routine), Mesure, Durée (s), Reps, Séries, Par côté, Consigne.
 Les exercices de muscu viennent d'abord, puis ceux de chaque routine dans leur ordre.
 
 **Programme Excel** (Programmes → Importer) : une ligne par exercice. Colonnes Programme, Séance, Ordre, Exercice,
@@ -58,8 +58,10 @@ première feuille, une ligne par exercice.
 
 Un fichier peut contenir plusieurs routines. Rapprochement : ID, puis nom exact, puis alias, sinon l'app propose de
 créer l'exercice dans la bonne catégorie ou de l'associer à un exercice existant (le nom importé devient un alias).
-L'import montre un aperçu, puis remplace l'ordre de la routine (les exercices absents du fichier passent à la fin)
-et met à jour la mesure, les séries, le côté et la consigne. Une copie de sécurité est prise avant.
+L'import montre un aperçu, puis remplace l'ordre de la routine et met à jour la mesure, les séries, le côté et la
+consigne. Les exercices absents du fichier sont retirés de la routine par défaut : l'aperçu les liste sous « Retirés »,
+avec une case pour en garder certains à la fin. Retirer un exercice de la routine ne supprime ni sa fiche ni son
+historique ; un import qui le cite à nouveau le remet dans la routine. Une copie de sécurité est prise avant.
 
 ## Routines
 

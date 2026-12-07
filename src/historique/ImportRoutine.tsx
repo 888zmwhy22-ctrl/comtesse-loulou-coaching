@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import {
-  NOMS_ROUTINE, exercicesDeRoutine, lireLignesRoutine, ordreApresImport, rapprocherRoutine, texteMesure,
+  NOMS_ROUTINE, exercicesDeRoutine, lireLignesRoutine, rapprocherRoutine, retiresParImport, texteMesure,
   type CategorieRoutine, type DecisionRoutine, type ErreurLigneRoutine, type LigneRoutine,
 } from '../domain/routines';
 import type { Exercice } from '../domain/types';
@@ -20,6 +20,7 @@ export function ImportRoutine({ categorie, onFermer }: { categorie?: CategorieRo
   const [lu, setLu] = useState<{ nomFichier: string; lignes: LigneRoutine[]; erreurs: ErreurLigneRoutine[] } | null>(null);
   const [decisions, setDecisions] = useState<Record<string, DecisionRoutine>>({});
   const [associer, setAssocier] = useState<{ cle: string; categorie: CategorieRoutine } | null>(null);
+  const [gardes, setGardes] = useState<Set<string>>(new Set());
   const [erreur, setErreur] = useState('');
   const [enCours, setEnCours] = useState(false);
 
@@ -37,6 +38,7 @@ export function ImportRoutine({ categorie, onFermer }: { categorie?: CategorieRo
       const d: Record<string, DecisionRoutine> = {};
       for (const r of rapprocherRoutine(resultat.lignes, exercices!)) if (!r.exerciceId) d[r.cle] = { type: 'creer' };
       setDecisions(d);
+      setGardes(new Set());
       setLu({ nomFichier: f.name, ...resultat });
     } catch {
       setErreur("Ce fichier n'a pas pu être lu. Choisis un fichier Excel (.xlsx).");
@@ -55,7 +57,8 @@ export function ImportRoutine({ categorie, onFermer }: { categorie?: CategorieRo
           </p>
           <p className="secondaire petit">
             Les exercices sont retrouvés par leur ID, puis par leur nom exact, puis par un ancien nom (alias).
-            L'ordre du fichier remplace celui de la routine ; les exercices absents du fichier passent à la fin.
+            L'ordre du fichier remplace celui de la routine ; les exercices absents du fichier en sont retirés
+            (tu peux en garder certains à la fin). Leur historique est conservé.
           </p>
           <div className="boutons" style={{ marginTop: 14 }}>
             <button className="bouton principal" onClick={() => champ.current?.click()}>Choisir un fichier</button>
@@ -77,7 +80,7 @@ export function ImportRoutine({ categorie, onFermer }: { categorie?: CategorieRo
   async function importer() {
     setEnCours(true);
     try {
-      const faites = await importerRoutine(lu!.lignes, decisions);
+      const faites = await importerRoutine(lu!.lignes, decisions, [...gardes]);
       onFermer(`${faites.map((c) => NOMS_ROUTINE[c]).join(', ')} : routine importée.`);
     } catch (e) {
       setErreur(e instanceof Error ? e.message : "L'import a échoué.");
@@ -137,8 +140,8 @@ export function ImportRoutine({ categorie, onFermer }: { categorie?: CategorieRo
       {routines.map((c) => {
         const lignes = rapprochements.filter((r) => r.ligne.categorie === c);
         const idsFichier = lignes.map((r) => r.exerciceId ?? (decisions[r.cle]?.type === 'existant' ? (decisions[r.cle] as { exerciceId: string }).exerciceId : ''));
-        const restants = ordreApresImport(exercices, c, idsFichier.filter(Boolean)).slice(idsFichier.filter(Boolean).length)
-          .map((id) => parId.get(id)!).filter(Boolean);
+        const retires = retiresParImport(exercices, c, idsFichier.filter(Boolean));
+        const gardesIci = retires.filter((e) => gardes.has(e.id));
         const avant = exercicesDeRoutine(exercices, c).length;
         return (
           <section key={c} className="carte">
@@ -161,10 +164,38 @@ export function ImportRoutine({ categorie, onFermer }: { categorie?: CategorieRo
                 </div>
               );
             })}
-            {restants.length > 0 && (
-              <p className="secondaire petit" style={{ marginTop: 8 }}>
-                Absents du fichier, gardés à la fin : {restants.map((e) => e.nom).join(', ')}.
-              </p>
+            {gardesIci.map((e, j) => (
+              <div key={e.id} className="ligne-routine" style={{ minHeight: 52 }}>
+                <span className="corps">
+                  <span className="titre"><span className="rang-routine">{lignes.length + j + 1}</span>{e.nom}</span>
+                  <span className="mesure-routine">{texteMesure(e)}</span>
+                </span>
+                <span className="badge gris">Gardé</span>
+              </div>
+            ))}
+            {retires.length > 0 && (
+              <>
+                <h3 className="titre-section">Retirés</h3>
+                <p className="secondaire petit" style={{ margin: '-4px 0 4px' }}>
+                  Absents du fichier : retirés de la routine. Leur historique est conservé. Coche pour en garder à la fin.
+                </p>
+                {retires.map((e) => {
+                  const garde = gardes.has(e.id);
+                  return (
+                    <div key={e.id} className="ligne-routine">
+                      <button className={`case ${garde ? 'cochee' : ''}`} role="checkbox" aria-checked={garde}
+                        aria-label={`Garder ${e.nom} à la fin`}
+                        onClick={() => setGardes((g) => { const n = new Set(g); if (garde) n.delete(e.id); else n.add(e.id); return n; })}>
+                        {garde && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>}
+                      </button>
+                      <span className="corps" style={{ opacity: garde ? 1 : 0.55 }}>
+                        <span className="titre" style={{ textDecoration: garde ? 'none' : 'line-through' }}>{e.nom}</span>
+                        <span className="sous">{garde ? 'Gardé à la fin' : 'Retiré de la routine'}</span>
+                      </span>
+                    </div>
+                  );
+                })}
+              </>
             )}
           </section>
         );

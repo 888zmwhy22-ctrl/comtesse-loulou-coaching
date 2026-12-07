@@ -132,9 +132,11 @@ describe('feuillesCoach', () => {
       { ...base, id: 'pigeon', nom: 'Pigeon', categorie: 'mobilite', mesure: 'reps', repsRoutine: 3, seriesRoutine: 2, parCote: true, ordreRoutine: 2, note: 'Dos droit' },
       { ...base, id: 'chat', nom: 'Chat-vache', categorie: 'mobilite', dureeSec: 45, ordreRoutine: 1 },
       { ...base, id: 'jj', nom: 'Jumping jacks', categorie: 'echauffement' },
+      { ...base, id: 'papillon', nom: 'Papillon', categorie: 'etirement', horsRoutine: true },
       exercices[0],
     ], muscles);
-    expect(g.map((l) => l[0])).toEqual(['ID', exercices[0].id, 'jj', 'chat', 'pigeon']);
+    expect(g.map((l) => l[0])).toEqual(['ID', exercices[0].id, 'jj', 'chat', 'pigeon', 'papillon']);
+    expect(g[5].slice(2, 3).concat(g[5].slice(15, 16))).toEqual(['Étirements', 'Retiré']);
     expect(g[2].slice(2, 3).concat(g[2].slice(15))).toEqual(['Échauffement', 1, 'Durée', 60, '', 1, 'Non', '']);
     expect(g[3].slice(15)).toEqual([1, 'Durée', 45, '', 1, 'Non', '']);
     expect(g[4][2]).toBe('Mobilité');

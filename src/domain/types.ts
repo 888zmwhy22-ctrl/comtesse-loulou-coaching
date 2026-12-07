@@ -44,6 +44,8 @@ export interface Exercice {
   parCote?: boolean;
   /** Routines : place dans la routine de sa catégorie (1 = en premier). */
   ordreRoutine?: number;
+  /** Routines : retiré de la routine (par un import). La fiche et son historique restent. */
+  horsRoutine?: boolean;
 }
 
 export interface Programme {

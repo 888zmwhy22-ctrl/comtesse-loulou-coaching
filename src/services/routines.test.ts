@@ -17,7 +17,7 @@ describe('importerRoutine', () => {
       ['Mobilité', 2, '', 'Pigeon', 'Durée', 40, '', 2, 'Oui', 'Dos droit'],
       ['Mobilité', 1, '', 'Chat-vache', 'Reps', '', 10, 1, 'Non', ''],
     ]);
-    const routines = await importerRoutine(lignes, { 'mobilite|pigeon': { type: 'creer' }, 'mobilite|chat-vache': { type: 'creer' } }, base);
+    const routines = await importerRoutine(lignes, { 'mobilite|pigeon': { type: 'creer' }, 'mobilite|chat-vache': { type: 'creer' } }, [], base);
     expect(routines).toEqual(['mobilite']);
     const liste = exercicesDeRoutine(await base.exercices.toArray(), 'mobilite');
     expect(liste.map((e) => e.nom)).toEqual(['Chat-vache', 'Pigeon']);
@@ -26,5 +26,18 @@ describe('importerRoutine', () => {
 
     await enregistrerOrdreRoutine([liste[1].id, liste[0].id], base);
     expect(exercicesDeRoutine(await base.exercices.toArray(), 'mobilite').map((e) => e.nom)).toEqual(['Pigeon', 'Chat-vache']);
+  });
+
+  it('retire de la routine sans toucher à l’historique de l’exercice', async () => {
+    await prete();
+    const lire = (l: unknown[][]) => lireLignesRoutine([[...COLONNES_ROUTINE], ...l]).lignes;
+    await importerRoutine(lire([['Étirements', 1, '', 'Pigeon', 'Durée', 30, '', 1, 'Non', ''], ['Étirements', 2, '', 'Papillon', 'Durée', 30, '', 1, 'Non', '']]),
+      { 'etirement|pigeon': { type: 'creer' }, 'etirement|papillon': { type: 'creer' } }, [], base);
+    await base.seances.add({ id: 's1', type: 'routine', debut: '2026-12-01T07:00:00.000Z', fin: '2026-12-01T07:10:00.000Z', decharge: false,
+      exercices: [{ exerciceId: 'papillon', rangReel: 1, series: [] }] });
+    await importerRoutine(lire([['Étirements', 1, '', 'Pigeon', 'Durée', 30, '', 1, 'Non', '']]), {}, [], base);
+    expect(exercicesDeRoutine(await base.exercices.toArray(), 'etirement').map((e) => e.id)).toEqual(['pigeon']);
+    expect(await base.exercices.get('papillon')).toMatchObject({ horsRoutine: true, categorie: 'etirement' });
+    expect((await base.seances.get('s1'))?.exercices?.[0].exerciceId).toBe('papillon');
   });
 });

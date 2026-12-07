@@ -180,14 +180,17 @@ export function feuilleCatalogue(exercices: Exercice[], muscles: Muscle[]): unkn
   const muscu = exercices.filter((e) => e.categorie === 'muscu')
     .sort((a, b) => a.groupe.localeCompare(b.groupe, 'fr') || a.nom.localeCompare(b.nom, 'fr'));
   const routines = (Object.keys(NOMS_ROUTINE) as CategorieRoutine[]).flatMap((c) => exercicesDeRoutine(exercices, c));
-  for (const ex of [...muscu, ...routines]) {
+  // Retirés d'une routine : toujours au catalogue (identifiant, historique), sans ordre.
+  const retires = exercices.filter((e) => e.categorie !== 'muscu' && e.horsRoutine)
+    .sort((a, b) => a.categorie.localeCompare(b.categorie) || a.nom.localeCompare(b.nom, 'fr'));
+  for (const ex of [...muscu, ...routines, ...retires]) {
     const routine = ex.categorie !== 'muscu';
     const reps = estEnReps(ex);
     lignes.push([
       ex.id, ex.nom, LIBELLE_CATEGORIE[ex.categorie], ex.groupe, ex.materiel, ex.marque ?? '', LIBELLE_TYPE_CHARGE[ex.typeCharge],
       ex.unilateral ? 'oui' : '', ex.pasCharge, liste(ex, 'principal'), liste(ex, 'secondaire'), liste(ex, 'tertiaire'),
       liste(ex, 'stabilisateur'), (ex.alias ?? []).join(', '), ex.creeDansApp ? 'oui' : '',
-      routine ? routines.filter((r) => r.categorie === ex.categorie).indexOf(ex) + 1 : '',
+      routine ? (ex.horsRoutine ? 'Retiré' : routines.filter((r) => r.categorie === ex.categorie).indexOf(ex) + 1) : '',
       routine ? (reps ? 'Reps' : 'Durée') : '',
       routine && !reps ? ex.dureeSec ?? DUREE_DEFAUT : '',
       routine && reps ? ex.repsRoutine ?? '' : '',

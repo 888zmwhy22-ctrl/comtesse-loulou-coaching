@@ -15,9 +15,12 @@ export const COLONNES_ROUTINE = [
 const OBLIGATOIRES = ['Routine', 'Ordre', 'Exercice'];
 export const DUREE_DEFAUT = 60;
 
-/** Exercices d'une routine, dans l'ordre défini ; ceux qui n'ont pas encore de place viennent après, par nom. */
+/**
+ * Exercices d'une routine, dans l'ordre défini ; ceux qui n'ont pas encore de place viennent après, par nom.
+ * Les exercices retirés de la routine (`horsRoutine`) n'y figurent pas.
+ */
 export function exercicesDeRoutine(catalogue: Exercice[], categorie: CategorieRoutine): Exercice[] {
-  return catalogue.filter((e) => e.categorie === categorie).sort((a, b) =>
+  return catalogue.filter((e) => e.categorie === categorie && !e.horsRoutine).sort((a, b) =>
     (a.ordreRoutine ?? Infinity) - (b.ordreRoutine ?? Infinity) || a.nom.localeCompare(b.nom, 'fr'));
 }
 
@@ -214,14 +217,21 @@ export function exerciceRoutineDepuisLigne(l: LigneRoutine, id: string): Exercic
   }, l);
 }
 
-/**
- * Nouvel ordre d'une routine après import : les exercices du fichier d'abord, dans l'ordre du fichier,
- * puis ceux de la routine absents du fichier, dans leur ordre actuel.
- */
-export function ordreApresImport(catalogue: Exercice[], categorie: CategorieRoutine, idsImportes: string[]): string[] {
+/** Exercices actuellement dans la routine mais absents du fichier : retirés par défaut à l'import. */
+export function retiresParImport(catalogue: Exercice[], categorie: CategorieRoutine, idsImportes: string[]): Exercice[] {
   const importes = new Set(idsImportes);
-  const restants = exercicesDeRoutine(catalogue, categorie).map((e) => e.id).filter((id) => !importes.has(id));
-  return [...idsImportes, ...restants];
+  return exercicesDeRoutine(catalogue, categorie).filter((e) => !importes.has(e.id));
+}
+
+/**
+ * Nouvel ordre d'une routine après import : les exercices du fichier, dans l'ordre du fichier,
+ * puis, à la fin, ceux absents du fichier que l'on a choisi de garder (`gardes`), dans leur ordre actuel.
+ */
+export function ordreApresImport(
+  catalogue: Exercice[], categorie: CategorieRoutine, idsImportes: string[], gardes: Iterable<string> = [],
+): string[] {
+  const garder = new Set(gardes);
+  return [...idsImportes, ...retiresParImport(catalogue, categorie, idsImportes).map((e) => e.id).filter((id) => garder.has(id))];
 }
 
 /** Décision pour un exercice inconnu : créer la fiche, ou l'associer (le nom importé devient un alias). */
@@ -229,12 +239,14 @@ export type DecisionRoutine = { type: 'creer' } | { type: 'existant'; exerciceId
 
 /**
  * Calcule les fiches modifiées et créées par l'import. `nouvelId` fournit l'identifiant d'une fiche créée.
- * Les exercices cités par leur ID perdent la mention « créé dans l'app ».
+ * Les exercices cités par leur ID perdent la mention « créé dans l'app ». Les exercices de la routine
+ * absents du fichier en sont retirés (`horsRoutine`), sauf ceux de `gardes`, placés à la fin.
+ * Rien n'est supprimé : la fiche et son historique restent.
  */
 export function preparerImportRoutine(
   lignes: LigneRoutine[], decisions: Record<string, DecisionRoutine>, catalogue: Exercice[],
-  nouvelId: (nom: string, pris: string[]) => string,
-): { fiches: Exercice[]; routines: CategorieRoutine[] } {
+  nouvelId: (nom: string, pris: string[]) => string, gardes: Iterable<string> = [],
+): { fiches: Exercice[]; routines: CategorieRoutine[]; retires: string[] } {
   const fiches = new Map(catalogue.map((e) => [e.id, e]));
   const modifiees = new Set<string>();
   const ordres = new Map<CategorieRoutine, string[]>();
@@ -250,6 +262,7 @@ export function preparerImportRoutine(
       if (existante.categorie !== r.ligne.categorie) throw new Error(`« ${existante.nom} » n'est pas un exercice de ${NOMS_ROUTINE[r.ligne.categorie]}.`);
       fiche = appliquerLigneRoutine(d.manuel ? ajouterAlias(existante, r.nom) : existante, r.ligne);
       if (r.par === 'id') { const { creeDansApp: _retire, ...reste } = fiche; fiche = reste; }
+      if (fiche.horsRoutine) { const { horsRoutine: _remis, ...reste } = fiche; fiche = reste; }
     } else {
       fiche = exerciceRoutineDepuisLigne(r.ligne, nouvelId(r.nom, [...fiches.keys()]));
     }
@@ -259,12 +272,22 @@ export function preparerImportRoutine(
     if (!liste.includes(fiche.id)) liste.push(fiche.id);
     ordres.set(r.ligne.categorie, liste);
   });
+  const retires: string[] = [];
+  const garder = new Set(gardes);
   for (const [categorie, ids] of ordres) {
-    const ordre = ordresDepuisListe(ordreApresImport([...fiches.values()], categorie, ids));
+    const tous = [...fiches.values()];
+    for (const e of retiresParImport(tous, categorie, ids)) {
+      if (garder.has(e.id)) continue;
+      const { ordreRoutine: _ordre, ...reste } = e;
+      fiches.set(e.id, { ...reste, horsRoutine: true });
+      modifiees.add(e.id);
+      retires.push(e.id);
+    }
+    const ordre = ordresDepuisListe(ordreApresImport(tous, categorie, ids, garder));
     for (const [id, n] of Object.entries(ordre)) {
       const f = fiches.get(id)!;
       if (f.ordreRoutine !== n) { fiches.set(id, { ...f, ordreRoutine: n }); modifiees.add(id); }
     }
   }
-  return { fiches: [...modifiees].map((id) => fiches.get(id)!), routines: [...ordres.keys()] };
+  return { fiches: [...modifiees].map((id) => fiches.get(id)!), routines: [...ordres.keys()], retires };
 }
