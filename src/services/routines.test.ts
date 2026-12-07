@@ -4,6 +4,8 @@ import { BaseLoulou } from '../db/db';
 import { COLONNES_ROUTINE, exercicesDeRoutine, lireLignesRoutine } from '../domain/routines';
 import { initialiserCatalogue } from './catalogue';
 import { ajouterARoutine, enregistrerOrdreRoutine, importerRoutine } from './routines';
+import { enregistrerExercice } from './catalogue';
+import { nouvelExercice } from '../domain/catalogue';
 
 let n = 0;
 let base: BaseLoulou;
@@ -42,5 +44,17 @@ describe('importerRoutine', () => {
 
     await ajouterARoutine('papillon', 'etirement', base);
     expect(exercicesDeRoutine(await base.exercices.toArray(), 'etirement').map((e) => e.id)).toEqual(['pigeon', 'papillon']);
+  });
+
+  it('place explicitement en dernier, avec son numéro, un exercice créé depuis « Ajouter un exercice »', async () => {
+    await prete();
+    const lire = (l: unknown[][]) => lireLignesRoutine([[...COLONNES_ROUTINE], ...l]).lignes;
+    await importerRoutine(lire([['Mobilité', 1, '', 'Zèbre', 'Durée', 30, '', 1, 'Non', ''], ['Mobilité', 2, '', 'Yoga', 'Durée', 30, '', 1, 'Non', '']]),
+      { 'mobilite|zebre': { type: 'creer' }, 'mobilite|yoga': { type: 'creer' } }, [], base);
+    // Nom qui viendrait en tête par ordre alphabétique : seule sa place explicite le met à la fin.
+    const id = await enregistrerExercice({ ...nouvelExercice(), nom: 'Abeille', materiel: 'Aucun', categorie: 'mobilite', dureeSec: 60 }, base);
+    await ajouterARoutine(id, 'mobilite', base);
+    const routine = exercicesDeRoutine(await base.exercices.toArray(), 'mobilite');
+    expect(routine.map((e) => [e.nom, e.ordreRoutine])).toEqual([['Zèbre', 1], ['Yoga', 2], ['Abeille', 3]]);
   });
 });

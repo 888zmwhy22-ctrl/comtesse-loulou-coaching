@@ -70,7 +70,14 @@ export function Routine({ categorie, onFermer }: { categorie: CategorieRoutine; 
 
   if (ecran === 'creer') {
     const fermer = () => setEcran('routine');
-    return <FicheExercice categorieDepart={categorie} onFermer={fermer} onSupprime={fermer} onCree={fermer} />;
+    // Un exercice créé ici prend explicitement la dernière place de la routine, avec son numéro.
+    const cree = (id: string) => {
+      fermer();
+      ajouterARoutine(id, categorie)
+        .then(() => setAnnonce('Exercice créé et ajouté à la fin de la routine.'))
+        .catch(() => {}); // catégorie changée dans la fiche : l'exercice n'appartient pas à cette routine
+    };
+    return <FicheExercice categorieDepart={categorie} onFermer={fermer} onSupprime={fermer} onCree={cree} />;
   }
   if (ecran === 'import') {
     return <ImportRoutine categorie={categorie} onFermer={(texte) => { if (texte) setAnnonce(texte); setEcran('routine'); }} />;

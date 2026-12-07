@@ -68,7 +68,8 @@ historique ; un import qui le cite à nouveau le remet dans la routine. Une copi
 - Chaque routine (échauffement, mobilité, étirements) a un ordre défini ; « Réordonner » permet de le changer par
   glisser-déposer (poignée ≡) ou avec les flèches.
 - « Ajouter un exercice » propose les exercices de la même catégorie qui ne sont pas dans la routine (dont ceux
-  retirés par un import) et les place à la fin ; on peut aussi y créer un nouvel exercice.
+  retirés par un import) et les place à la fin ; on peut aussi y créer un nouvel exercice, placé lui aussi en
+  dernier avec son numéro.
 - Un exercice se mesure en durée ou en répétitions, avec un nombre de séries et l'option « par côté »
   (affichage « 3 reps × 2 · par côté »). Le minuteur n'apparaît que pour les exercices en durée.
 
