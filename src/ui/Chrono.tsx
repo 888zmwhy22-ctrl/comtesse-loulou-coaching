@@ -5,6 +5,9 @@ import {
   CHRONO_ZERO, affichage, basculer, enMarche, prolonger, reinitialiser, relancer, signalADonner, type Chrono,
 } from '../domain/chrono';
 import { formaterDuree } from '../domain/catalogue';
+import { texteDuree } from '../domain/seance';
+import type { Seance } from '../domain/types';
+import { useMinutesEcoulees } from './dureeSeance';
 import { debloquerSon, sonFinRepos } from '../services/appareil';
 import { CLE_CHRONO, changerChrono, ecrireChrono } from '../services/chrono';
 
@@ -38,8 +41,8 @@ function useMaintenant(actif: boolean) {
  */
 export function PastilleChrono({ position, seance, onOuvrirSeance }: {
   position: PositionPastille;
-  /** Nom de la séance en cours, à afficher quand on n'est pas sur l'écran de séance. */
-  seance?: string;
+  /** Séance en cours, à rappeler (nom et durée) quand on n'est pas sur l'écran de séance. */
+  seance?: Pick<Seance, 'debut' | 'nomSeance'>;
   onOuvrirSeance?: () => void;
 }) {
   // null : aucun chrono enregistré ; undefined : en cours de lecture.
@@ -48,6 +51,7 @@ export function PastilleChrono({ position, seance, onOuvrirSeance }: {
   const maintenant = useMaintenant(enMarche(c));
   const [ouvert, setOuvert] = useState(false);
   const [flash, setFlash] = useState(0);
+  const minutesSeance = useMinutesEcoulees(seance?.debut);
 
   // Fin du repos conseillé : son et flash, une seule fois ; le chrono continue en dépassement.
   useEffect(() => {
@@ -68,8 +72,10 @@ export function PastilleChrono({ position, seance, onOuvrirSeance }: {
       <div className={`zone-chrono ${CLASSE_POSITION[position]}`}>
         <div className="chrono-pilule">
           {seance && (
-            <button className="pastille-seance" onClick={onOuvrirSeance}>
-              <span className="point" aria-hidden="true" />Séance en cours · <b>{seance}</b>
+            <button className="pastille-seance" onClick={onOuvrirSeance} aria-label={`Séance en cours : ${seance.nomSeance ?? 'Séance'} depuis ${texteDuree(minutesSeance)}, y revenir`}>
+              <span className="point" aria-hidden="true" />
+              <span className="libelle">En cours · <b>{seance.nomSeance ?? 'Séance'}</b></span>
+              <span className="duree">{'\u00a0· '}{texteDuree(minutesSeance)}</span>
             </button>
           )}
           <button className={`pastille-temps ${a.depasse ? 'depasse' : ''} ${c.cibleSec !== undefined && !a.depasse && marche ? 'repos' : ''}`}

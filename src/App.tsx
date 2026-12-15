@@ -65,7 +65,7 @@ export function App() {
   );
   const pastille = (
     <PastilleChrono position={surSeance ? 'seance' : mode.type === 'onglets' ? 'onglets' : 'bas'}
-      seance={enCours && !surSeance ? enCours.nomSeance ?? 'Séance' : undefined}
+      seance={enCours && !surSeance ? enCours : undefined}
       onOuvrirSeance={() => enCours && ouvrirSeance(enCours.id)} />
   );
 

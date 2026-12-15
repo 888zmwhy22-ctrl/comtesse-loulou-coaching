@@ -5,7 +5,7 @@ import { FicheExercice } from '../catalogue/FicheExercice';
 import { formaterDuree, formaterNombre, musclePrincipal, suggestionsRemplacement } from '../domain/catalogue';
 import { historiqueExercice, pretAMonter } from '../domain/progression';
 import {
-  ajouterSerie, calculerRangs, preRemplir, serieDepuisSaisie, texteOrdre, texteSerie, type Saisie,
+  ajouterSerie, calculerRangs, preRemplir, serieDepuisSaisie, texteDuree, texteOrdre, texteSerie, type Saisie,
 } from '../domain/seance';
 import type { Exercice, ExerciceProgramme, Seance, SeanceExercice } from '../domain/types';
 import { resumeLigne } from '../programmes/format';
@@ -16,6 +16,7 @@ import { CLE_POSITION } from '../services/seance';
 import { ChoixExercice } from '../ui/ChoixExercice';
 import { Feuille } from '../ui/Feuille';
 import { Glissable } from '../ui/Glissable';
+import { useMinutesEcoulees } from '../ui/dureeSeance';
 import { Compteur, IconeCroix, Segments } from '../ui/controles';
 import { ChampGros } from './ChampGros';
 import { ChampPoids } from './ChampPoids';
@@ -78,6 +79,8 @@ export function EcranSeance({ seanceId, onQuitter, onRetour }: {
   useEffect(() => {
     if (seance?.fin) onQuitter();
   }, [seance?.fin, onQuitter]);
+
+  const minutesSeance = useMinutesEcoulees(seance?.debut);
 
   if (!seance || !exercices || !muscles || !toutes || version === undefined || index === null) return null;
 
@@ -206,7 +209,10 @@ export function EcranSeance({ seanceId, onQuitter, onRetour }: {
       <div className="seance-entete">
         <div>
           <h1>{seance.nomSeance ?? 'Séance'}{seance.decharge && <span className="badge gris" style={{ marginLeft: 8, verticalAlign: 4 }}>Décharge</span>}</h1>
-          {liste.length > 0 && <button className="voir" onClick={() => setFeuille({ type: 'tous' })}>Exo {i + 1} sur {liste.length} · voir tout</button>}
+          <div className="sous-titre-seance">
+            <span className="duree-seance">{texteDuree(minutesSeance)}</span>
+            {liste.length > 0 && <>{' · '}<button className="voir" onClick={() => setFeuille({ type: 'tous' })}>Exo {i + 1} sur {liste.length} · voir tout</button></>}
+          </div>
         </div>
         <button className="bouton neutre petit fond-blanc" onClick={() => setFeuille({ type: 'recap' })}>Terminer</button>
       </div>

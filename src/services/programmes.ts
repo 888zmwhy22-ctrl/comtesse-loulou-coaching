@@ -149,5 +149,5 @@ export async function exporterProgramme(id: string, base: BaseLoulou = dbParDefa
   const exercices = new Map((await base.exercices.toArray()).map((e): [string, Exercice] => [e.id, e]));
   const lignes = lignesExport(p, v, exercices, await base.muscles.toArray());
   const fichier = await ecrireClasseur([{ nom: 'Programme', lignes }], `${nomPropre(p.nom)}-${dateFichier()}.xlsx`);
-  return partagerFichier(fichier, p.nom);
+  return partagerFichier(fichier);
 }

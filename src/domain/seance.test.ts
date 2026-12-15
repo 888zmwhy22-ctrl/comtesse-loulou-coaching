@@ -3,7 +3,7 @@ import seed from '../../seed/catalogue.json';
 import { historiqueExercice } from './progression';
 import {
   ajouterSerie, calculerRangs, creerSeance, derniereFois, dureeMinutes, faitesCetteSemaine, preRemplir,
-  seanceSuggeree, serieDepuisSaisie, texteDuree, texteOrdre, texteSerie,
+  minutesEcoulees, msAvantMinuteSuivante, seanceSuggeree, serieDepuisSaisie, texteDuree, texteOrdre, texteSerie,
 } from './seance';
 import type { Exercice, Seance, VersionProgramme } from './types';
 
@@ -112,5 +112,28 @@ describe('séries et durée', () => {
     expect(dureeMinutes({ debut: '2026-12-07T18:00:00Z', fin: '2026-12-07T19:12:00Z' })).toBe(72);
     expect(texteDuree(72)).toBe('1 h 12');
     expect(texteDuree(45)).toBe('45 min');
+  });
+});
+
+describe('durée de la séance en cours', () => {
+  const debut = '2026-12-15T18:00:00Z';
+  const a = (iso: string) => new Date(iso);
+
+  it('compte les minutes entières écoulées depuis l’heure de début', () => {
+    expect(minutesEcoulees(debut, a('2026-12-15T18:00:00Z'))).toBe(0);
+    expect(minutesEcoulees(debut, a('2026-12-15T18:00:59Z'))).toBe(0);
+    expect(minutesEcoulees(debut, a('2026-12-15T18:38:00Z'))).toBe(38);
+    expect(minutesEcoulees(debut, a('2026-12-15T18:38:59Z'))).toBe(38);
+    expect(texteDuree(minutesEcoulees(debut, a('2026-12-15T19:05:10Z')))).toBe('1 h 05');
+  });
+
+  it('ne descend jamais sous 0 (horloge décalée)', () => {
+    expect(minutesEcoulees(debut, a('2026-12-15T17:59:00Z'))).toBe(0);
+  });
+
+  it('attend juste le prochain changement de minute', () => {
+    expect(msAvantMinuteSuivante(debut, a('2026-12-15T18:00:00Z'))).toBe(60_000);
+    expect(msAvantMinuteSuivante(debut, a('2026-12-15T18:38:45Z'))).toBe(15_000);
+    expect(msAvantMinuteSuivante(debut, a('2026-12-15T17:59:30Z'))).toBe(30_000);
   });
 });

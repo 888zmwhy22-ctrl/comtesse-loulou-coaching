@@ -117,6 +117,18 @@ export function dureeMinutes(s: Pick<Seance, 'debut' | 'fin'>, maintenant = new 
   return Math.max(0, Math.round((fin - Date.parse(s.debut)) / 60_000));
 }
 
+/** Minutes entières écoulées depuis le début d'une séance en cours (« 38 min » dès 38 min pile). */
+export function minutesEcoulees(debut: string, maintenant: Date): number {
+  return Math.max(0, Math.floor((maintenant.getTime() - Date.parse(debut)) / 60_000));
+}
+
+/** Délai jusqu'au prochain changement de minute écoulée, pour rafraîchir l'affichage à temps. */
+export function msAvantMinuteSuivante(debut: string, maintenant: Date): number {
+  const ecoule = maintenant.getTime() - Date.parse(debut);
+  if (ecoule < 0) return -ecoule;
+  return 60_000 - (ecoule % 60_000);
+}
+
 export function texteDuree(minutes: number): string {
   if (minutes < 60) return `${minutes} min`;
   return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;

@@ -88,7 +88,7 @@ export async function exporterSauvegarde(): Promise<IssueExport> {
   const sauvegarde = construireSauvegarde(await lireToutesLesDonnees(), maintenant);
   const contenu = JSON.stringify(sauvegarde, null, 1);
   const fichier = new File([contenu], nomFichierSauvegarde(maintenant), { type: 'application/json' });
-  const issue = await partagerFichier(fichier, 'Sauvegarde Comtesse Loulou');
+  const issue = await partagerFichier(fichier);
   if (issue !== 'annule') await noterSauvegarde(sauvegarde.exporteLe);
   return issue;
 }

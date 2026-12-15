@@ -46,7 +46,7 @@ export async function envoyerAuCoach(depuis?: Date, base: BaseLoulou = dbParDefa
     versions: await base.versionsProgramme.toArray(), programmes: await base.programmes.toArray(),
   });
   const fichier = await ecrireClasseur(feuilles, `Comtesse-Loulou-bilan-${dateFichier()}.xlsx`);
-  const issue = await partagerFichier(fichier, 'Bilan pour le coach');
+  const issue = await partagerFichier(fichier);
   if (issue !== 'annule') await base.meta.put({ cle: CLE_DERNIER_ENVOI, valeur: new Date().toISOString() });
   return issue;
 }

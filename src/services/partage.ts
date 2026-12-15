@@ -1,10 +1,17 @@
 // Partage d'un fichier via le menu iOS, avec repli sur le téléchargement.
 export type IssuePartage = 'partage' | 'telechargement' | 'annule';
 
-export async function partagerFichier(fichier: File, titre: string): Promise<IssuePartage> {
-  if (navigator.canShare?.({ files: [fichier] })) {
+/**
+ * Données passées au menu de partage : le fichier seul. Avec un `title` ou un `text`, certaines
+ * apps iOS (dont Claude) ne reçoivent que ce texte, sous forme de fichier texte, et pas le fichier.
+ */
+export const donneesPartage = (fichier: File): ShareData => ({ files: [fichier] });
+
+export async function partagerFichier(fichier: File): Promise<IssuePartage> {
+  const donnees = donneesPartage(fichier);
+  if (navigator.canShare?.(donnees)) {
     try {
-      await navigator.share({ files: [fichier], title: titre });
+      await navigator.share(donnees);
       return 'partage';
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') return 'annule';

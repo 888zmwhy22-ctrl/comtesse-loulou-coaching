@@ -308,6 +308,8 @@ button { font: inherit; color: inherit; }
 .seance { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
 .seance-entete { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin: 4px 0 12px; }
 .seance-entete h1 { font-size: 22px; font-weight: 800; margin: 0; letter-spacing: -0.01em; }
+.sous-titre-seance { display: flex; align-items: center; flex-wrap: wrap; font-size: 14px; color: var(--texte-2); min-height: 32px; white-space: pre; }
+.duree-seance { font-weight: 700; font-variant-numeric: tabular-nums; }
 .seance-entete .voir { background: none; border: none; padding: 0; color: var(--accent); font-size: 14px; font-weight: 600; min-height: 32px; cursor: pointer; }
 .bouton.petit { min-height: 40px; padding: 0 16px; font-size: 15px; }
 .carte-exo { touch-action: pan-y; }
@@ -494,10 +496,12 @@ button { font: inherit; color: inherit; }
 .chrono-pilule button { border: none; background: none; cursor: pointer; min-height: 44px; }
 .pastille-seance {
   display: flex; align-items: center; gap: 7px; padding: 0 10px 0 6px; font-size: 13px; font-weight: 600;
-  color: var(--texte-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px;
+  color: var(--texte-2); white-space: nowrap; overflow: hidden; max-width: calc(100vw - 140px);
   border-right: 1px solid var(--trait) !important;
 }
-.pastille-seance b { color: var(--accent); overflow: hidden; text-overflow: ellipsis; }
+.pastille-seance .libelle { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pastille-seance b { color: var(--accent); }
+.pastille-seance .duree { flex: none; font-variant-numeric: tabular-nums; }
 .pastille-seance .point { width: 8px; height: 8px; border-radius: 4px; background: var(--vert); flex: none; animation: pouls 1.6s ease-in-out infinite; }
 @keyframes pouls { 50% { opacity: 0.35; } }
 .pastille-temps { padding: 0 6px 0 10px; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--texte); min-width: 64px; }
