@@ -2,8 +2,9 @@ import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { BaseLoulou } from '../db/db';
 import { COLONNES, lireLignesProgramme } from '../domain/programmes';
+import { garderSupersets } from '../domain/superset';
 import { initialiserCatalogue } from './catalogue';
-import { dupliquer, enregistrerVersion, importerProgramme, supprimerProgramme, versionActive } from './programmes';
+import { dupliquer, enregistrerVersion, importerProgramme, seanceDuProgramme, supprimerProgramme, versionActive } from './programmes';
 import { demarrerSeance } from './seance';
 
 let n = 0;
@@ -121,5 +122,29 @@ describe('supprimerProgramme', () => {
     expect(await base.versionsProgramme.where('programmeId').equals(id).count()).toBe(0);
     expect(await base.seances.get(seance.id)).toMatchObject({ programmeId: id, nomProgramme: 'Grand Loulou' });
     expect(await base.instantanes.count()).toBeGreaterThan(0);
+  });
+});
+
+describe('superset gardé à la fin d’une séance', () => {
+  it('crée une version depuis la plus récente et laisse la précédente intacte', async () => {
+    await prete();
+    const ligne = (exerciceId: string, ordre: number) => ({ exerciceId, ordre, series: 3, repsMin: 8, repsMax: 12, reposSec: 90 });
+    const ancienne = { id: 'v1', programmeId: 'p', date: '2026-12-01', source: 'import' as const,
+      seances: [{ nom: 'Push', ordre: 1, exercices: [ligne('dips', 1), ligne('butterfly', 2)] }] };
+    const recente = { ...ancienne, id: 'v2', date: '2026-12-20',
+      seances: [{ nom: 'Push', ordre: 1, exercices: [ligne('dips', 1), ligne('butterfly', 2), ligne('curl-halteres-assis', 3)] }] };
+    await base.programmes.add({ id: 'p', nom: 'P', actif: true, archive: false });
+    await base.versionsProgramme.bulkAdd([ancienne, recente]);
+    // Séance commencée avec l'ancienne version.
+    const s = await demarrerSeance('programme', ancienne, 'Push', base);
+    const prevue = (await seanceDuProgramme(s, base))!;
+    expect(prevue.version.id).toBe('v2');
+    const paire = { premierId: 'dips', secondId: 'curl-halteres-assis' };
+    expect(await enregistrerVersion('p', garderSupersets(prevue.version.seances, 'Push', [paire], (id) => ligne(id, 0)), 'edition', base)).toBe(true);
+    const apres = (await seanceDuProgramme(s, base))!;
+    expect(apres.seance.exercices.map((e) => [e.exerciceId, !!e.supersetAvecSuivant]))
+      .toEqual([['dips', true], ['curl-halteres-assis', false], ['butterfly', false]]);
+    expect(await base.versionsProgramme.get('v2')).toEqual(recente);
+    expect(await seanceDuProgramme({ ...s, nomSeance: 'Disparue' }, base)).toBeUndefined();
   });
 });

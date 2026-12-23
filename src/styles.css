@@ -315,6 +315,9 @@ button { font: inherit; color: inherit; }
 .carte-exo { touch-action: pan-y; }
 .carte-exo h2 { font-size: 22px; font-weight: 800; margin: 0; letter-spacing: -0.01em; }
 .carte-exo .muscles { font-size: 13px; color: var(--texte-2); margin: 3px 0 0; }
+.garder-superset { margin-top: 16px; }
+.garder-superset p { margin: 0 0 8px; }
+.superset-seance { margin: 8px 0 0; font-size: 14px; font-weight: 700; color: var(--accent); }
 .actions-exo { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
 .puce-action { min-height: 36px; padding: 0 12px; border-radius: 18px; border: none; background: var(--fond); font-size: 13px; font-weight: 700; color: var(--texte); cursor: pointer; }
 .puce-action.orange { background: var(--orange-doux); color: var(--orange-texte); }

@@ -5,7 +5,7 @@ import {
   cleLigne, comparerVersions, construireVersion, derniereVersion, exerciceDepuisLigne, lignesExport, seancesAFiger,
   type LigneProgramme,
 } from '../domain/programmes';
-import type { Exercice, Programme, VersionProgramme } from '../domain/types';
+import type { Exercice, Programme, Seance, VersionProgramme } from '../domain/types';
 import { ecrireClasseur } from './excel';
 import { dateFichier, nomPropre, partagerFichier } from './partage';
 import { prendreInstantane } from './sauvegarde';
@@ -21,6 +21,18 @@ export async function versionActive(base: BaseLoulou = dbParDefaut) {
   if (!p) return undefined;
   const v = derniereVersion(await base.versionsProgramme.where('programmeId').equals(p.id).toArray(), p.id);
   return v ? { programme: p, version: v } : undefined;
+}
+
+/** Dernière version du programme d'une séance, et cette séance dedans ; undefined si l'un des deux n'existe plus. */
+export async function seanceDuProgramme(
+  s: Pick<Seance, 'programmeId' | 'versionProgrammeId' | 'nomSeance'>, base: BaseLoulou = dbParDefaut,
+) {
+  const programmeId = s.programmeId
+    ?? (s.versionProgrammeId ? (await base.versionsProgramme.get(s.versionProgrammeId))?.programmeId : undefined);
+  if (!programmeId || !s.nomSeance) return undefined;
+  const version = derniereVersion(await base.versionsProgramme.where('programmeId').equals(programmeId).toArray(), programmeId);
+  const seance = version?.seances.find((x) => normaliser(x.nom) === normaliser(s.nomSeance!));
+  return version && seance ? { programmeId, version, seance } : undefined;
 }
 
 async function rendreActif(id: string, base: BaseLoulou) {

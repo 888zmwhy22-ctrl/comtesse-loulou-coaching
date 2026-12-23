@@ -1,15 +1,17 @@
 import { useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { formaterNombre } from '../domain/catalogue';
 import { historiqueExercice, progresse } from '../domain/progression';
 import { dureeMinutes, texteDuree } from '../domain/seance';
+import { dejaEnSuperset, garderSupersets, incompatibles, ligneDepuisSeance, supersetsFaits } from '../domain/superset';
 import type { Exercice, Muscle, Seance } from '../domain/types';
 import { calculerVolume, seriesDeTravail } from '../domain/volume';
 import { REGLES_DEFAUT } from '../domain/regles';
 import { ORDRE_CIBLES } from '../programmes/VolumeCibles';
-import { enregistrerVersion, versionActive } from '../services/programmes';
+import { enregistrerVersion, seanceDuProgramme, versionActive } from '../services/programmes';
 import { abandonnerSeance, terminerSeance } from '../services/seance';
 import { Feuille } from '../ui/Feuille';
-import { Interrupteur } from '../ui/controles';
+import { Interrupteur, Segments } from '../ui/controles';
 
 export function RecapSeance({ seance, exercices, muscles, toutes, onFermer, onTermine }: {
   seance: Seance; exercices: Map<string, Exercice>; muscles: Muscle[]; toutes: Seance[];
@@ -22,6 +24,9 @@ export function RecapSeance({ seance, exercices, muscles, toutes, onFermer, onTe
   const [nomNouvelle, setNomNouvelle] = useState(`Séance du ${new Date(seance.debut).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`);
   const [abandon, setAbandon] = useState(false);
   const [enCours, setEnCours] = useState(false);
+  const [gardes, setGardes] = useState<Record<number, 'oui' | 'non'>>({});
+  // Dernière version du programme de la séance : elle a pu changer depuis le début.
+  const prevue = useLiveQuery(() => seanceDuProgramme(seance), [seance.programmeId, seance.versionProgrammeId, seance.nomSeance]);
 
   const faits = (seance.exercices ?? []).filter((e) => seriesDeTravail(e).length > 0);
   const nbSeries = faits.reduce((t, e) => t + seriesDeTravail(e).length, 0);
@@ -33,8 +38,26 @@ export function RecapSeance({ seance, exercices, muscles, toutes, onFermer, onTe
     return p.at(-1)?.seance.id === seance.id && progresse(p);
   });
 
+  // Séance libre : la question n'a de sens que si elle est ajoutée au programme.
+  const lignesPrevues = seance.type === 'libre' ? (versProgramme ? [] : undefined) : prevue?.seance.exercices;
+  const supersets = lignesPrevues
+    ? supersetsFaits(seance).filter((p) => exercices.has(p.premierId) && exercices.has(p.secondId) && !dejaEnSuperset(lignesPrevues, p)) : [];
+  const nom = (id: string) => exercices.get(id)?.nom ?? id;
+  const creerLigne = (id: string) => ligneDepuisSeance(seance, exercices.get(id)!);
+  function repondre(n: number, reponse: 'oui' | 'non') {
+    setGardes((avant) => {
+      const suite = { ...avant, [n]: reponse };
+      if (reponse === 'oui') supersets.forEach((p, j) => { if (j !== n && incompatibles(p, supersets[n])) suite[j] = 'non'; });
+      return suite;
+    });
+  }
+
   async function terminer() {
     setEnCours(true);
+    const aGarder = supersets.filter((_, n) => gardes[n] === 'oui');
+    if (aGarder.length && prevue && seance.type !== 'libre') {
+      await enregistrerVersion(prevue.programmeId, garderSupersets(prevue.version.seances, prevue.seance.nom, aGarder, creerLigne), 'edition');
+    }
     if (versProgramme && seance.type === 'libre') {
       const actif = await versionActive();
       if (actif) {
@@ -45,7 +68,8 @@ export function RecapSeance({ seance, exercices, muscles, toutes, onFermer, onTe
             return { exerciceId: e.exerciceId, ordre: j + 1, series: seriesDeTravail(e).length, repsMin: ex.repsMin, repsMax: ex.repsMax, reposSec: ex.reposSec };
           }),
         };
-        await enregistrerVersion(actif.programme.id, [...actif.version.seances, nouvelle], 'edition');
+        const [avecSupersets] = garderSupersets([nouvelle], nouvelle.nom, aGarder, creerLigne);
+        await enregistrerVersion(actif.programme.id, [...actif.version.seances, avecSupersets], 'edition');
       }
     }
     await terminerSeance(seance.id, { forme, note: note.trim() || undefined, decharge });
@@ -79,6 +103,20 @@ export function RecapSeance({ seance, exercices, muscles, toutes, onFermer, onTe
             {versProgramme && <input className="champ-ligne" value={nomNouvelle} onChange={(e) => setNomNouvelle(e.target.value)} aria-label="Nom de la séance" />}
           </>
         )}
+        {supersets.map((p, n) => {
+          const absents = seance.type === 'libre' ? [] : [p.premierId, p.secondId].filter((id) => !lignesPrevues!.some((l) => l.exerciceId === id));
+          return (
+            <div key={`${p.premierId}+${p.secondId}`} className="garder-superset">
+              <p className="etiquette-champ">Garder ce superset dans le programme ?</p>
+              <p><b>{nom(p.premierId)} + {nom(p.secondId)}</b></p>
+              {absents.length > 0 && (
+                <p className="secondaire petit">Oui ajoute aussi à « {prevue!.seance.nom} » : {absents.map(nom).join(', ')}.</p>
+              )}
+              <Segments valeur={gardes[n] ?? ('' as never)} onChange={(v) => repondre(n, v)}
+                options={[{ valeur: 'oui' as const, libelle: 'Oui' }, { valeur: 'non' as const, libelle: 'Non' }]} />
+            </div>
+          );
+        })}
         {!abandon ? (
           <button className="lien danger" onClick={() => setAbandon(true)}>Abandonner la séance</button>
         ) : (

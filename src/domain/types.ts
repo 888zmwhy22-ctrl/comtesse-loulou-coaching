@@ -104,6 +104,16 @@ export interface SeanceExercice {
   series: Serie[];
 }
 
+/** Deux exercices couplés pendant une séance (le programme ne change pas). */
+export interface SupersetSeance {
+  premierId: string;
+  /** Le repos démarre après une série du second. */
+  secondId: string;
+  actif: boolean;
+  /** Au moins un tour complet a été fait. */
+  fait?: boolean;
+}
+
 export interface Seance {
   id: string;
   debut: string;
@@ -119,6 +129,7 @@ export interface Seance {
   forme?: 1 | 2 | 3 | 4 | 5;
   note?: string;
   exercices?: SeanceExercice[];
+  supersets?: SupersetSeance[];
   natation?: {
     lignes: { nage: string; distanceM: number; dureeSec: number; equipement: string }[];
     effort?: number;

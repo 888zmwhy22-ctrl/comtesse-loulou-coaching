@@ -7,6 +7,7 @@ import { historiqueExercice, pretAMonter } from '../domain/progression';
 import {
   ajouterSerie, calculerRangs, preRemplir, serieDepuisSaisie, texteDuree, texteOrdre, texteSerie, type Saisie,
 } from '../domain/seance';
+import { coupler, decoupler, partenaire, remplacerDansSuperset, suiteSuperset, supersetActif } from '../domain/superset';
 import type { Exercice, ExerciceProgramme, Seance, SeanceExercice } from '../domain/types';
 import { resumeLigne } from '../programmes/format';
 import { texteCharge } from '../domain/poids';
@@ -23,7 +24,8 @@ import { ChampPoids } from './ChampPoids';
 import { RecapSeance } from './RecapSeance';
 
 type FeuilleOuverte =
-  | { type: 'tous' } | { type: 'remplacer' } | { type: 'ajouter' } | { type: 'creer'; pour: 'remplacer' | 'ajouter' }
+  | { type: 'tous' } | { type: 'remplacer' } | { type: 'ajouter' } | { type: 'superset' }
+  | { type: 'creer'; pour: 'remplacer' | 'ajouter' | 'superset' }
   | { type: 'modifier' } | { type: 'note' } | { type: 'gene' } | { type: 'rang' } | { type: 'serie'; i: number } | { type: 'recap' };
 
 const ZONES = [
@@ -101,6 +103,11 @@ export function EcranSeance({ seanceId, onQuitter, onRetour }: {
   const valeurs = saisie ?? (ex ? preRemplir(ex, se, passages, ligne) : null);
   const prevues = ligne?.series;
   const nbTravail = se ? se.series.filter((s) => !s.echauffement).length : 0;
+  const faites = (x: SeanceExercice) => x.series.filter((s) => !s.echauffement).length;
+  /** Toutes les séries prévues sont faites ; jamais vrai pour un exercice hors programme (pas de nombre prévu). */
+  const estFini = (x: SeanceExercice) => faites(x) >= (ligneDe(x)?.series ?? Infinity);
+  const couplage = se ? supersetActif(seance, se.exerciceId) : undefined;
+  const nomExercice = (id: string) => parId.get(id)?.nom ?? id;
   const nomMuscle = (id: string) => muscles.find((m) => m.id === id)?.nom ?? id;
 
   async function enregistrer(s: Seance) { await db.seances.put(s); }
@@ -112,15 +119,27 @@ export function EcranSeance({ seanceId, onQuitter, onRetour }: {
     debloquerSon();
     sonValidation();
     const maintenant = new Date();
-    await enregistrer(ajouterSerie(seance!, i, serieDepuisSaisie(valeurs, ex, maintenant)));
-    setSaisie(null);
-    const suivant = liste[i + 1];
-    if (ligne?.supersetAvecSuivant && suivant) { setIndex(i + 1); return; }
+    const apres = ajouterSerie(seance!, i, serieDepuisSaisie(valeurs, ex, maintenant));
     const repos = ligne?.reposSec ?? ex.reposSec;
+    // Superset improvisé : il passe avant ceux du programme.
+    const exs = apres.exercices ?? [];
+    const suite = suiteSuperset(apres, ex.id, (id) => exs.filter((x) => x.exerciceId === id).every(estFini));
+    await enregistrer(suite?.seance ?? apres);
+    setSaisie(null);
+    if (suite) {
+      if (suite.repos && repos > 0) await lancerRepos(repos, maintenant.getTime());
+      if (suite.versId !== ex.id) {
+        const aFaire = exs.findIndex((x) => x.exerciceId === suite.versId && !estFini(x));
+        setIndex(aFaire >= 0 ? aFaire : exs.findIndex((x) => x.exerciceId === suite.versId));
+      }
+      return;
+    }
+    const suivant = liste[i + 1];
+    if (ligne?.supersetAvecSuivant && suivant && !supersetActif(seance!, suivant.exerciceId)) { setIndex(i + 1); return; }
     if (repos > 0) await lancerRepos(repos, maintenant.getTime());
     const precedent = liste[i - 1];
     const lignePrec = precedent ? ligneDe(precedent) : undefined;
-    if (lignePrec?.supersetAvecSuivant && precedent.series.filter((s) => !s.echauffement).length < lignePrec.series) setIndex(i - 1);
+    if (lignePrec?.supersetAvecSuivant && !supersetActif(seance!, precedent.exerciceId) && precedent.series.filter((s) => !s.echauffement).length < lignePrec.series) setIndex(i - 1);
   }
 
   async function modifierSerie(n: number, action: 'dupliquer' | 'echauffement' | 'supprimer') {
@@ -138,9 +157,15 @@ export function EcranSeance({ seanceId, onQuitter, onRetour }: {
     if (!se) return;
     const nouveau: SeanceExercice = { exerciceId: id, rangPrevu: se.rangPrevu, rangReel: 0, series: [], remplaceExerciceId: se.remplaceExerciceId ?? se.exerciceId };
     const exs = se.series.length ? [...liste.slice(0, i + 1), nouveau, ...liste.slice(i + 1)] : liste.map((e, j) => (j === i ? nouveau : e));
-    await enregistrer({ ...seance!, exercices: exs });
+    await enregistrer(remplacerDansSuperset({ ...seance!, exercices: exs }, se.exerciceId, id));
     setFeuille(null);
     setIndex(se.series.length ? i + 1 : i);
+  }
+
+  async function mettreEnSuperset(id: string) {
+    if (!se) return;
+    await enregistrer(coupler(seance!, se.exerciceId, id));
+    setFeuille(null);
   }
 
   async function ajouter(id: string) {
@@ -188,7 +213,7 @@ export function EcranSeance({ seanceId, onQuitter, onRetour }: {
     return (
       <main className="app">
         <FicheExercice onFermer={() => setFeuille(null)} onSupprime={() => setFeuille(null)}
-          onCree={(id) => (feuille.pour === 'remplacer' ? remplacerPar(id) : ajouter(id))} />
+          onCree={(id) => ({ remplacer: remplacerPar, ajouter, superset: mettreEnSuperset })[feuille.pour](id)} />
       </main>
     );
   }
@@ -197,6 +222,8 @@ export function EcranSeance({ seanceId, onQuitter, onRetour }: {
   const principal = ex ? musclePrincipal(ex) : undefined;
   const cibleDe = (id?: string) => muscles.find((m) => m.id === id)?.groupeCible ?? id;
   const suggestions = ex ? suggestionsRemplacement(ex, muscuSeulement, cibleDe) : [];
+  // Superset : ni l'exercice affiché, ni un exercice déjà couplé ou terminé.
+  const exclusSuperset = liste.filter((x) => x === se || estFini(x) || supersetActif(seance, x.exerciceId)).map((x) => x.exerciceId);
   const ordre = se ? texteOrdre(se) : undefined;
   const derniere = passages.at(-1);
 
@@ -229,8 +256,12 @@ export function EcranSeance({ seanceId, onQuitter, onRetour }: {
           <h2>{ex.nom}</h2>
           <p className="muscles">{ex.muscles.filter((m) => m.niveau === 'principal' || m.niveau === 'secondaire').map((m) => nomMuscle(m.muscleId)).join(' · ')}
             {se.remplaceExerciceId && ` · remplace ${parId.get(se.remplaceExerciceId)?.nom ?? ''}`}</p>
+          {couplage && <p className="superset-seance">En superset avec {nomExercice(partenaire(couplage, ex.id))}</p>}
           <div className="actions-exo">
             <button className="puce-action" onClick={() => setFeuille({ type: 'remplacer' })}>Remplacer</button>
+            {couplage
+              ? <button className="puce-action" onClick={() => enregistrer(decoupler(seance, ex.id))}>Découpler</button>
+              : !estFini(se) && <button className="puce-action" onClick={() => setFeuille({ type: 'superset' })}>Superset avec…</button>}
             <button className="puce-action" onClick={ouvrirFiche}>Modifier l'exercice</button>
             <button className="puce-action" onClick={() => setFeuille({ type: 'note' })}>{se.note ? 'Note ✓' : 'Note'}</button>
             <button className={`puce-action ${se.gene ? 'orange' : ''}`} onClick={() => setFeuille({ type: 'gene' })}>
@@ -311,14 +342,15 @@ export function EcranSeance({ seanceId, onQuitter, onRetour }: {
           <div className="defile" style={{ marginTop: 8 }}>
             {liste.map((x, j) => {
               const l = ligneDe(x);
-              const faites = x.series.filter((s) => !s.echauffement).length;
-              const etat = l && faites >= l.series ? 'fait' : faites > 0 ? 'encours' : '';
+              const nb = faites(x);
+              const etat = estFini(x) ? 'fait' : nb > 0 ? 'encours' : '';
+              const paire = supersetActif(seance, x.exerciceId);
               return (
                 <button key={j} className={`ligne-tous ${j === i ? 'actuel' : ''}`} onClick={() => { setIndex(j); setFeuille(null); }}>
                   <span className={`marque ${etat}`}>{etat === 'fait' ? '✓' : j + 1}</span>
                   <span>
                     <span className="nom">{parId.get(x.exerciceId)?.nom ?? x.exerciceId}</span>
-                    <span className="info">{faites}{l ? ` / ${l.series}` : ''} série{faites > 1 ? 's' : ''}{l?.supersetAvecSuivant ? ' · superset avec le suivant' : ''}</span>
+                    <span className="info">{nb}{l ? ` / ${l.series}` : ''} série{nb > 1 ? 's' : ''}{paire ? ` · superset avec ${nomExercice(partenaire(paire, x.exerciceId))}` : l?.supersetAvecSuivant ? ' · superset avec le suivant' : ''}</span>
                   </span>
                 </button>
               );
@@ -332,6 +364,11 @@ export function EcranSeance({ seanceId, onQuitter, onRetour }: {
         <ChoixExercice titre={`Remplacer ${ex.nom}`} exercices={muscuSeulement} exclus={[ex.id]}
           suggestions={suggestions} texteSuggestions={`Même zone (${principal ? nomMuscle(principal) : ''}) d'abord`}
           onChoisir={remplacerPar} onFermer={() => setFeuille(null)} onCreer={() => setFeuille({ type: 'creer', pour: 'remplacer' })} />
+      )}
+      {feuille?.type === 'superset' && ex && (
+        <ChoixExercice titre="Superset avec…" exercices={muscuSeulement} exclus={exclusSuperset}
+          suggestions={[...new Set(liste.map((x) => x.exerciceId))]} texteSuggestions="Dans la séance"
+          onChoisir={mettreEnSuperset} onFermer={() => setFeuille(null)} onCreer={() => setFeuille({ type: 'creer', pour: 'superset' })} />
       )}
       {feuille?.type === 'ajouter' && (
         <ChoixExercice titre="Ajouter un exercice" exercices={muscuSeulement}
